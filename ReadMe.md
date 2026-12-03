@@ -776,7 +776,7 @@ Responsibilities:
 
 **Primary Responsibility: Backend, Application Integration & System Development**
 
-Yashasvi will focus on turning the individual components into a working application.
+Yashashvi will focus on turning the individual components into a working application.
 
 Responsibilities:
 
@@ -892,7 +892,7 @@ These structures provide a common contract between modules. If a member changes 
 ### Step 1 — Clone the repository
 
 ```powershell
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/yashashvigupta16/MiniProject
 cd resume-intelligence-platform
 ```
 
