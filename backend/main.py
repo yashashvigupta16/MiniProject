@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -23,6 +24,7 @@ from ml_engine.resume_job_analyzer import ResumeJobAnalyzer
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: load ML models & O*NET reference once
+    os.environ.setdefault("SEMANTIC_BACKEND", settings.SEMANTIC_BACKEND)
     resume_analyzer = ResumeJobAnalyzer()
     app.state.resume_analyzer = resume_analyzer
     app.state.batch_analyzer = BatchResumeAnalyzer(analyzer=resume_analyzer)
