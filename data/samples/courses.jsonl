@@ -1,0 +1,6 @@
+
+{"course_id":"COURSE001","title":"Python Programming Fundamentals","platform":"Sample Catalogue","description":"Introduction to Python programming, variables, loops, functions and data structures.","skills":["Python","Programming"],"level":"Beginner","duration":"10 hours","url":"https://example.com/python-fundamentals","source":"sample"}
+{"course_id":"COURSE002","title":"Introduction to Machine Learning","platform":"Sample Catalogue","description":"Learn supervised learning, regression, classification and model evaluation.","skills":["Machine Learning","Scikit-learn","Python"],"level":"Beginner","duration":"15 hours","url":"https://example.com/machine-learning","source":"sample"}
+{"course_id":"COURSE003","title":"Deep Learning with PyTorch","platform":"Sample Catalogue","description":"Learn tensors, neural networks, autograd and model training with PyTorch.","skills":["PyTorch","Deep Learning","Neural Networks"],"level":"Intermediate","duration":"20 hours","url":"https://example.com/pytorch","source":"sample"}
+{"course_id":"COURSE004","title":"SQL for Data Analysis","platform":"Sample Catalogue","description":"Learn SQL queries, joins, grouping and data analysis.","skills":["SQL","Data Analysis"],"level":"Beginner","duration":"8 hours","url":"https://example.com/sql","source":"sample"}
+

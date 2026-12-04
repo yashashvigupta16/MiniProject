@@ -1,0 +1,5 @@
+
+{"text":"Developed machine learning models using Python, Pandas, NumPy and TensorFlow.","entities":[{"start":10,"end":26,"label":"SKILL"},{"start":40,"end":46,"label":"SKILL"},{"start":48,"end":54,"label":"SKILL"},{"start":56,"end":61,"label":"SKILL"},{"start":66,"end":76,"label":"SKILL"}]}
+{"text":"Built REST APIs with Java, Spring Boot and PostgreSQL.","entities":[{"start":21,"end":25,"label":"SKILL"},{"start":27,"end":38,"label":"SKILL"},{"start":43,"end":53,"label":"SKILL"}]}
+{"text":"Used scikit-learn to train classification models and evaluated them with precision and recall.","entities":[{"start":5,"end":17,"label":"SKILL"}]}
+{"text":"Created dashboards using Power BI, SQL and Microsoft Excel.","entities":[{"start":25,"end":33,"label":"SKILL"},{"start":35,"end":38,"label":"SKILL"},{"start":43,"end":58,"label":"SKILL"}]}

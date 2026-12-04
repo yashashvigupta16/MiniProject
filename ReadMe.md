@@ -1,10 +1,11 @@
-# AI-Powered Resume Intelligence & Semantic Ranking Platform
+# AlgoMind - AI-Powered Resume Intelligence & Semantic Ranking Platform
 
 An intelligent resume analysis and candidate ranking platform that uses Natural Language Processing (NLP), Machine Learning (ML), semantic similarity, and data-driven evaluation to improve the resume screening process.
 
 **Project Status:** Active Development  
-**Current Phase:** Backend Foundation & ML Engine Development  
-**Development Approach:** Modular, test-driven, local-first architecture
+**Current Phase:** ML Engine Complete · Backend Foundation In Progress · Frontend Integration Complete  
+**Development Approach:** Modular, test-driven, local-first architecture  
+**Test Coverage:** 157 tests passing
 
 ---
 
@@ -188,15 +189,17 @@ Stores datasets, annotations, reference data, and application metadata.
 | Pytest | Automated testing |
 | Docker | Future containerization |
 
-### Current ML model
+### Current ML Model
 
 **Model:** `sentence-transformers/all-MiniLM-L6-v2`
 
-This is a pretrained Sentence Transformer model.
+This is a pretrained Sentence Transformer model (384-dimensional embeddings).
 
 It converts text into numerical embeddings so that semantic similarity can be calculated using cosine similarity.
 
 We are currently using the pretrained model for inference. We have not fine-tuned it or trained it ourselves.
+
+**Alternative model available:** `sentence-transformers/all-mpnet-base-v2` (768-dimensional, higher quality, slower)
 
 ---
 
@@ -212,7 +215,8 @@ resume-intelligence-platform/
 │
 ├── backend/
 │   ├── main.py
-│   └── schemas/
+│   ├── schemas/
+│   └── README_FASTAPI.md
 │
 ├── core/
 │   ├── __init__.py
@@ -233,10 +237,17 @@ resume-intelligence-platform/
 │       └── section_extractor.py
 │
 ├── ml_engine/
+│   ├── __init__.py
 │   ├── onet_reference.py
 │   ├── skill_normalizer.py
 │   ├── skill_extractor.py
-│   └── skill_matcher.py
+│   ├── skill_matcher.py
+│   ├── skill_vocabulary.py
+│   ├── semantic_matcher.py
+│   ├── compatibility_scorer.py
+│   ├── skill_gap_analyzer.py
+│   ├── resume_job_analyzer.py
+│   └── batch_analyzer.py
 │
 ├── data/
 │   ├── raw/
@@ -244,18 +255,30 @@ resume-intelligence-platform/
 │   │   └── job_descriptions/
 │   │
 │   ├── processed/
+│   │   └── onet_software_skills.csv
 │   │
 │   ├── annotations/
+│   │   └── skill_annotations.jsonl
 │   │
 │   ├── schemas/
+│   │   ├── resume.schema.json
+│   │   ├── job.schema.json
+│   │   ├── relevance.schema.json
+│   │   ├── skill_annotation.schema.json
+│   │   └── course.schema.json
 │   │
 │   ├── samples/
+│   │   ├── resumes.jsonl
+│   │   ├── job_descriptions.jsonl
+│   │   ├── resume_job_relevance.jsonl
+│   │   └── courses.jsonl
 │   │
 │   └── external/
 │       └── onet/
 │           └── software_skills.csv
 │
 ├── tests/
+│   ├── __init__.py
 │   ├── test_resume_parser.py
 │   ├── test_text_cleaner.py
 │   ├── test_section_extractor.py
@@ -269,7 +292,11 @@ resume-intelligence-platform/
 │   ├── test_onet_reference.py
 │   ├── test_skill_normalizer.py
 │   ├── test_skill_extractor.py
-│   └── test_skill_matcher.py
+│   ├── test_skill_matcher.py
+│   ├── test_semantic_matcher.py
+│   ├── test_compatibility_scorer.py
+│   ├── test_skill_gap_analyzer.py
+│   └── test_resume_job_analyzer.py
 │
 ├── requirements.txt
 ├── .gitignore
@@ -277,7 +304,7 @@ resume-intelligence-platform/
 └── README.md
 ```
 
-**Note:** `semantic_matcher.py` and its standalone test script are the next files being added to the ML engine. The directory tree above should be updated once those files are committed.
+**Note:** All ML Engine modules are now implemented. The backend FastAPI implementation is the next major milestone.
 
 ---
 
@@ -484,42 +511,88 @@ Examples:
 
 It also removes empty and duplicate skills while preserving their order.
 
-### 7.10 Skill Extraction
+### 7.10 Skill Vocabulary (Consolidated & Expanded)
+
+**File:** `ml_engine/skill_vocabulary.py`
+
+A single source of truth for **all skills** recognized by the platform — covering both technical and non-technical roles. Replaces duplicate vocabularies previously in `skill_extractor.py` and `job_parser.py`.
+
+Contains **650+ canonical skills** organized into **37 categories** across 8 domains:
+
+**Technical / Engineering (10 categories, ~200 skills)**
+- **Programming Languages** (23): Python, Java, JavaScript, TypeScript, C++, C#, Go, Rust, R, SQL, HTML, CSS, Scala, Kotlin, Swift, PHP, Ruby, MATLAB, Perl, Shell Scripting, Bash, PowerShell, VBA
+- **ML/AI Frameworks** (19): Machine Learning, Deep Learning, Scikit-learn, TensorFlow, PyTorch, Keras, XGBoost, LightGBM, CatBoost, Hugging Face Transformers, LangChain, LlamaIndex, OpenCV, NLTK, spaCy, Computer Vision, NLP, Reinforcement Learning, MLOps
+- **Data Science Tools** (19): Pandas, NumPy, Matplotlib, Seaborn, Plotly, SciPy, Statsmodels, Jupyter, JupyterLab, Apache Spark, Hadoop, Kafka, Airflow, Databricks, Hive, Presto, Trino, Dask, Ray
+- **Databases** (17): PostgreSQL, MySQL, SQLite, MongoDB, Redis, Elasticsearch, Cassandra, DynamoDB, BigQuery, Snowflake, Redshift, Oracle, SQL Server, MariaDB, Firebase, Couchbase, Neo4j
+- **Cloud Platforms** (9): AWS, Azure, GCP, Google Cloud Platform, IBM Cloud, Oracle Cloud, DigitalOcean, Linode, Vultr
+- **DevOps Tools** (23): Docker, Kubernetes, Git, GitHub, GitLab, Bitbucket, Jenkins, GitHub Actions, GitLab CI, CircleCI, Travis CI, Terraform, Ansible, Chef, Puppet, Prometheus, Grafana, Datadog, New Relic, ELK Stack, Helm, ArgoCD, Flux
+- **Web Frameworks** (16): FastAPI, Flask, Django, React, Vue.js, Next.js, Node.js, Express.js, Spring Boot, .NET Core, Angular, Svelte, Remix, Astro, Nuxt.js, Gatsby
+- **Mobile Development** (9): React Native, Flutter, Swift, Kotlin, Xamarin, Ionic, Android Development, iOS Development, Objective-C
+- **Embedded Systems** (12): C, C++, Embedded Linux, RTOS, Microcontrollers, ARM, FPGA, VHDL, Verilog, IoT, MQTT, Modbus
+- **Security Skills** (14): Cybersecurity, Network Security, Application Security, Penetration Testing, Vulnerability Assessment, SIEM, IAM, OAuth, SAML, Zero Trust, Cryptography, Security Auditing, Incident Response, Threat Modeling
+
+**Business & Management (4 categories, ~80 skills)**
+- **Project Management** (20): Project Management, Agile, Scrum, Kanban, Waterfall, PRINCE2, PMP, Jira, Confluence, Asana, Trello, Monday.com, Notion, Risk Management, Stakeholder Management, Resource Planning, Sprint Planning, Retrospectives, Product Backlog, Release Management
+- **Product Management** (18): Product Management, Product Strategy, Product Roadmap, User Research, Product Discovery, MVP Definition, Feature Prioritization, A/B Testing, Product Analytics, User Stories, Acceptance Criteria, Go-to-Market Strategy, Product Launch, Lifecycle Management, Competitive Analysis, Market Research, OKRs, KPIs
+- **Business Analysis** (17): Business Analysis, Requirements Gathering, Process Mapping, Gap Analysis, Use Cases, User Stories, Functional Specifications, Non-Functional Requirements, Stakeholder Analysis, Data Modeling, SWOT Analysis, Root Cause Analysis, Cost-Benefit Analysis, Feasibility Studies, Business Process Improvement, BPMN, UML
+- **Strategy & Operations** (18): Strategic Planning, Business Strategy, Operations Management, Process Optimization, Lean Six Sigma, Continuous Improvement, Change Management, Organizational Design, Performance Management, KPI Development, Budgeting, Forecasting, P&L Management, Vendor Management, Supply Chain Management, Logistics, Inventory Management, Procurement
+
+**Marketing & Sales (4 categories, ~80 skills)**
+- **Digital Marketing** (19): Digital Marketing, SEO, SEM, Google Ads, Facebook Ads, LinkedIn Ads, Content Marketing, Email Marketing, Marketing Automation, HubSpot, Marketo, Pardot, Mailchimp, Social Media Marketing, Influencer Marketing, Affiliate Marketing, Growth Hacking, CRO, Landing Page Optimization
+- **Marketing Analytics** (15): Marketing Analytics, Google Analytics, GA4, Adobe Analytics, Mixpanel, Amplitude, Attribution Modeling, Customer Segmentation, Cohort Analysis, Funnel Analysis, ROI Analysis, Marketing Mix Modeling, Campaign Analytics, Dashboard Creation, Data Visualization
+- **Brand & Communications** (14): Brand Management, Brand Strategy, Copywriting, Content Strategy, Creative Direction, Public Relations, Corporate Communications, Crisis Communications, Internal Communications, Employer Branding, Event Marketing, Community Management, Social Media Management
+- **Sales Skills** (26): Sales, B2B Sales, B2C Sales, Enterprise Sales, SaaS Sales, Solution Selling, Consultative Selling, SPIN Selling, Challenger Sale, Salesforce, HubSpot CRM, Pipedrive, Outreach, Salesloft, Lead Generation, Prospecting, Cold Calling, Pipeline Management, Forecasting, Negotiation, Contract Negotiation, Account Management, Customer Success, Upselling, Cross-selling, Churn Reduction
+
+**Finance & Accounting (4 categories, ~70 skills)**
+- **Finance & Accounting** (15): Financial Analysis, Financial Modeling, Valuation, DCF Modeling, Comparable Company Analysis, Precedent Transactions, LBO Modeling, Merger Modeling, Budgeting, Forecasting, Variance Analysis, FP&A, Management Reporting, Board Reporting, Investor Relations
+- **Accounting** (23): Accounting, GAAP, IFRS, Financial Reporting, Month-End Close, Year-End Close, Revenue Recognition, Accounts Payable, Accounts Receivable, General Ledger, Bank Reconciliation, Fixed Assets, Depreciation, Tax Accounting, Audit, Internal Controls, SOX Compliance, ERP Systems, NetSuite, SAP, Oracle Financials, QuickBooks, Xero
+- **Investment Banking** (14): Investment Banking, M&A, Capital Markets, Equity Research, Debt Capital Markets, Equity Capital Markets, IPO, Follow-on Offerings, Private Placement, Leveraged Finance, Restructuring, Due Diligence, Pitch Books, Deal Execution
+- **Financial Services** (16): Risk Management, Credit Risk, Market Risk, Operational Risk, Regulatory Compliance, Basel III, CCAR, Stress Testing, Portfolio Management, Asset Management, Wealth Management, Private Equity, Venture Capital, Hedge Funds, Real Estate Finance, Structured Finance
+
+**Human Resources (3 categories, ~60 skills)**
+- **HR & Recruiting** (20): Talent Acquisition, Recruiting, Technical Recruiting, Executive Search, Sourcing, Boolean Search, LinkedIn Recruiter, ATS, Greenhouse, Lever, Workday, BambooHR, Interviewing, Behavioral Interviewing, Candidate Experience, Employer Branding, Diversity Recruiting, University Recruiting, Offer Management, Onboarding
+- **HR Operations** (21): HR Operations, HRIS, Workday, ADP, Payroll, Benefits Administration, Compensation Planning, Salary Benchmarking, Equity Administration, HR Compliance, Employment Law, FMLA, ADA, EEOC, I-9 Compliance, Employee Relations, Performance Management, Succession Planning, Workforce Planning, HR Analytics, People Analytics
+- **Learning & Development** (16): Learning and Development, Training Design, Instructional Design, E-Learning, LMS, Cornerstone, Docebo, Articulate, Captivate, Leadership Development, Coaching, Mentoring, Career Development, Skills Gap Analysis, Training Evaluation, Kirkpatrick Model
+
+**Design (2 categories, ~40 skills)**
+- **UI/UX Design** (21): UI Design, UX Design, Product Design, Interaction Design, User Research, Usability Testing, Wireframing, Prototyping, Figma, Sketch, Adobe XD, InVision, Framer, Principle, Design Systems, Design Tokens, Accessibility, WCAG, Information Architecture, User Flows, Journey Mapping
+- **Graphic Design** (17): Graphic Design, Adobe Photoshop, Illustrator, InDesign, Creative Cloud, Brand Identity, Logo Design, Typography, Layout Design, Print Design, Packaging Design, Illustration, Motion Graphics, After Effects, Premiere Pro, Video Editing, Animation
+
+**Operations & Supply Chain (2 categories, ~45 skills)**
+- **Supply Chain** (22): Supply Chain Management, Demand Planning, Supply Planning, S&OP, Inventory Optimization, Warehouse Management, WMS, Transportation Management, TMS, Freight Forwarding, Customs Brokerage, International Trade, Incoterms, Supplier Management, Strategic Sourcing, Category Management, Contract Management, Spend Analysis, E-Procurement, Ariba, Coupa, Jaggaer
+- **Manufacturing Operations** (22): Manufacturing, Lean Manufacturing, Six Sigma, Kaizen, 5S, Value Stream Mapping, Root Cause Analysis, SPC, Quality Management, ISO 9001, GMP, CAPA, FMEA, PPAP, APQP, Production Planning, Master Scheduling, MRP, ERP, SAP, Oracle, Microsoft Dynamics
+
+**Customer-Facing (2 categories, ~35 skills)**
+- **Customer Service** (20): Customer Service, Customer Support, Technical Support, Help Desk, ServiceNow, Zendesk, Freshdesk, Intercom, Ticket Management, SLA Management, Escalation Management, Knowledge Base, Self-Service, Chat Support, Phone Support, Email Support, Customer Satisfaction, NPS, CSAT, First Contact Resolution
+- **Customer Success** (15): Customer Success, Account Management, Onboarding, Adoption, Renewal Management, Expansion Revenue, Health Scoring, QBR, Executive Business Reviews, Churn Prevention, Customer Advocacy, Reference Management, Gainsight, Totango, ChurnZero
+
+**Legal & Compliance (1 category, ~22 skills)**
+- **Legal & Compliance** (22): Legal, Contract Law, Corporate Law, Employment Law, Intellectual Property, Data Privacy, GDPR, CCPA, HIPAA, SOX, Regulatory Compliance, Risk Assessment, Policy Development, Legal Research, Litigation, Arbitration, Mediation, Negotiation, Due Diligence, Corporate Governance, Board Matters, Securities Law
+
+**Healthcare & Life Sciences (1 category, ~22 skills)**
+- **Healthcare** (22): Clinical Research, Clinical Trials, GCP, FDA Regulations, Medical Writing, Regulatory Affairs, Pharmacovigilance, Drug Safety, Medical Affairs, Health Economics, Outcomes Research, Real World Evidence, Biostatistics, SAS, R, CDISC, SDTM, ADaM, Electronic Data Capture, EDC, Medidata, Veeva
+
+**Education (1 category, ~18 skills)**
+- **Education** (18): Teaching, Curriculum Development, Instructional Design, E-Learning Development, LMS Administration, Canvas, Blackboard, Moodle, Assessment Design, Differentiated Instruction, Classroom Management, Student Assessment, Special Education, Adult Learning, Corporate Training, Workshop Facilitation, Public Speaking, Presentation Skills
+
+**General Business (3 categories, ~75 skills)**
+- **Soft Skills** (32): Communication, Written/Verbal Communication, Presentation Skills, Public Speaking, Leadership, Team Leadership, People Management, Mentoring, Coaching, Conflict Resolution, Negotiation, Problem Solving, Critical/Analytical/Strategic Thinking, Decision Making, Time Management, Prioritization, Organization, Adaptability, Resilience, Emotional Intelligence, Collaboration, Cross-functional Collaboration, Stakeholder Management, Influence Without Authority, Change Management, Creativity, Innovation, Continuous Learning, Growth Mindset
+- **Languages** (16): English, Spanish, Mandarin, French, German, Japanese, Korean, Portuguese, Italian, Russian, Arabic, Hindi, Dutch, Swedish, Polish, Turkish
+- **Certifications** (29): PMP, CSM, PSM, SAFe, PRINCE2, ITIL, CISSP, CISM, CISA, Security+, AWS/Azure/GCP Certified, CPA, CFA, FRM, CAIA, SHRM-CP/SCP, PHR/SPHR, Six Sigma Green/Black Belt, Lean Six Sigma, Google Analytics, HubSpot/Salesforce/Tableau/Power BI Certified
+
+### 7.11 Skill Extraction
 
 **File:** `ml_engine/skill_extractor.py`
 
-The current skill extractor uses a manually maintained vocabulary and regular-expression-based matching.
+The current skill extractor uses the consolidated vocabulary from `skill_vocabulary.py` and regular-expression-based matching.
 
-It can identify skills such as:
-
-- Python
-- Java
-- JavaScript
-- Machine Learning
-- Deep Learning
-- Scikit-learn
-- TensorFlow
-- PyTorch
-- Pandas
-- NumPy
-- SQL
-- PostgreSQL
-- Docker
-- Kubernetes
-- Git
-- GitHub
-- AWS
-- Azure
-- FastAPI
-- Flask
-- Django
-- React
+It can identify **650+ skills** across all categories (see Skill Vocabulary above).
 
 **Current limitation:** This is dictionary-based keyword extraction, not a trained NLP model. It can miss unknown skills and may identify terms without understanding their context.
 
-A custom spaCy NER-based skill extraction model is planned.
+A custom spaCy NER-based skill extraction model is planned (Stage 3).
 
-### 7.11 Skill Matching
+### 7.12 Skill Matching
 
 **File:** `ml_engine/skill_matcher.py`
 
@@ -537,28 +610,140 @@ It calculates required and preferred skill coverage percentages.
 
 This gives us a transparent way to identify skill gaps rather than relying on a single similarity score.
 
-### 7.12 Semantic Similarity — Initial Implementation
+### 7.13 Semantic Similarity
 
-**Planned file:** `ml_engine/semantic_matcher.py`
+**File:** `ml_engine/semantic_matcher.py`
 
-We have installed Sentence Transformers version 6.3.0 and successfully tested the pretrained model:
+Implemented using `sentence-transformers/all-MiniLM-L6-v2` (384-dimensional embeddings).
 
-`sentence-transformers/all-MiniLM-L6-v2`
+Converts resume text and job description into normalized embeddings and calculates cosine similarity.
 
-The initial experiment converted resume text and a job description into embeddings and calculated cosine similarity.
-
-**First experiment result:**
+**Example result:**
 
 | Metric | Result |
 |---|---:|
 | Similarity score | 0.5607 |
 | Similarity percentage | 56.07% |
 
-This is an initial experimental result, not a validated candidate compatibility score.
+**Features:**
+- Batch encoding for efficiency
+- Normalized embeddings for cosine similarity via dot product
+- Input validation with clear error messages
+- Configurable model name via environment variable
 
-The model has not been fine-tuned on our project dataset.
+### 7.14 Compatibility Scoring
 
-The next step is to compare semantically similar and unrelated resume-job examples.
+**File:** `ml_engine/compatibility_scorer.py`
+
+Calculates a unified compatibility score (0-100) from three weighted components:
+
+| Component | Default Weight | Description |
+|---|---|---|
+| Required Skills Coverage | 50% | Percentage of required skills matched |
+| Semantic Similarity | 30% | Cosine similarity × 100 (clamped to 0-100) |
+| Preferred Skills Coverage | 20% | Percentage of preferred skills matched |
+
+**Formula:** `score = required_coverage × 0.50 + semantic_score × 0.30 + preferred_coverage × 0.20`
+
+Weights are configurable via environment variables and must sum to 1.0.
+
+### 7.15 Skill Gap Analysis
+
+**File:** `ml_engine/skill_gap_analyzer.py`
+
+Identifies missing skills with normalization-aware matching:
+
+- Missing required skills (critical gaps)
+- Missing preferred skills (growth opportunities)
+- Combined deduplicated list of all missing skills
+- Total missing skill count
+
+Used for generating targeted learning recommendations.
+
+### 7.16 Resume-Job Analysis Pipeline
+
+**File:** `ml_engine/resume_job_analyzer.py`
+
+Orchestrates the complete analysis workflow:
+
+1. Extract skills from resume text
+2. Parse job description (title, required/preferred skills, etc.)
+3. Match skills and calculate coverage
+4. Analyze skill gaps
+5. Calculate semantic similarity
+6. Compute weighted compatibility score
+7. Return structured results with all component breakdowns
+
+This is the main entry point for Candidate Mode analysis.
+
+### 7.17 Batch Resume Analysis (Recruiter Mode)
+
+**File:** `ml_engine/batch_analyzer.py`
+
+Processes multiple resumes against a single job description, ranks candidates, and provides comparison utilities for Recruiter Mode.
+
+**Key Features:**
+
+| Feature | Description |
+|---------|-------------|
+| **Batch Processing** | Process multiple PDF/DOCX resumes in one call |
+| **Candidate Profiles** | Structured extraction: skills, experience, education, projects |
+| **Parallel-Ready Design** | Stateless per-candidate analysis for easy parallelization |
+| **Configurable Ranking** | Custom weights for required skills, semantic similarity, preferred skills |
+| **Tiebreaker Options** | Semantic similarity, required skills coverage, or preferred skills |
+| **Error Resilience** | Failed parses don't stop the batch; logged and ranked last |
+| **Comparison Matrix** | Skills presence/absence across all candidates |
+| **Shortlist Export** | JSON, CSV, or dict format for top-N candidates |
+
+**Main Classes:**
+
+| Class | Purpose |
+|-------|---------|
+| `BatchResumeAnalyzer` | Main orchestrator for batch analysis |
+| `CandidateProfile` | Extracted resume data (skills, sections, metadata) |
+| `CandidateAnalysis` | Full analysis result for one candidate |
+| `BatchAnalysisResult` | Complete batch result with rankings and summary |
+
+**Workflow:**
+
+```python
+from ml_engine.batch_analyzer import BatchResumeAnalyzer
+
+analyzer = BatchResumeAnalyzer()
+
+# Prepare resume files
+resume_files = [
+    {"file_bytes": pdf_bytes_1, "filename": "alice.pdf", "candidate_id": "cand_001"},
+    {"file_bytes": pdf_bytes_2, "filename": "bob.pdf", "candidate_id": "cand_002"},
+    # ... more candidates
+]
+
+job_description = """
+Job Title: ML Engineer
+Required Skills: Python, Machine Learning, SQL
+Preferred Skills: Docker, AWS
+"""
+
+# Analyze all candidates
+result = analyzer.analyze_batch(resume_files, job_description)
+
+# Access ranked candidates
+for candidate in result.ranked_candidates:
+    print(f"Rank {candidate.rank}: {candidate.filename} - "
+          f"Score: {candidate.compatibility_analysis['compatibility_score']}")
+
+# Generate comparison for UI
+comparison = create_candidate_comparison(result.ranked_candidates)
+
+# Export shortlist
+shortlist = export_shortlist(result.ranked_candidates, top_n=5, format="json")
+```
+
+**Ranking Algorithm:**
+
+1. Primary: Compatibility score (weighted: required skills, semantic, preferred)
+2. Tiebreaker: Configurable (semantic similarity / required coverage / preferred coverage)
+3. Failed parses: Ranked last with score 0
 
 ---
 
@@ -581,14 +766,19 @@ The test suites cover:
 - Skill normalization
 - Skill extraction
 - Skill matching
+- Semantic matching
+- Compatibility scoring
+- Skill gap analysis
+- Resume-job analysis pipeline
+- **Batch resume analysis (Recruiter Mode)**
 
 **Last reported test milestone:**
 
 <pre>
-106 test cases passed
+157 test cases passed
 </pre>
 
-The test count represents the last full-suite result reported during development. New tests will be added as additional modules are implemented.
+The test count represents the last full-suite result. All tests pass as of the latest run.
 
 ### Running the tests
 
@@ -608,30 +798,33 @@ The project is being developed in stages.
 
 ### Stage 1 — Rule-Based Intelligence
 
-**Status: Implemented foundation**
+**Status: ✅ Complete**
 
-- Resume parsing
+- Resume parsing (PDF/DOCX)
 - Text preprocessing
 - Section extraction
 - Job description parsing
 - Skill normalization
 - Dictionary-based skill extraction
 - Skill matching
+- **Consolidated skill vocabulary** (80+ skills, 9 categories)
 
 ### Stage 2 — Semantic Intelligence
 
-**Status: Initial experiment completed; validation pending**
+**Status: ✅ Complete**
 
-- Sentence Transformer integration
-- Resume embeddings
-- Job description embeddings
-- Cosine similarity
-- Semantic matching experiments
-- Comparison against keyword-based matching
+- Sentence Transformer integration (`all-MiniLM-L6-v2`)
+- Resume embeddings generation
+- Job description embeddings generation
+- Cosine similarity calculation
+- Semantic matcher module with validation
+- Compatibility scoring (weighted: 50% required skills, 30% semantic, 20% preferred)
+- Skill gap analysis (missing required/preferred skills)
+- End-to-end Resume-Job analysis pipeline
 
 ### Stage 3 — Custom Skill Extraction
 
-**Status: Planned**
+**Status: 🔄 Planned**
 
 We plan to develop a custom spaCy Named Entity Recognition model.
 
@@ -645,23 +838,25 @@ Evaluation will include:
 
 ### Stage 4 — Feature Engineering
 
-**Status: Planned**
+**Status: 🔄 Partially Complete (Core Features Done)**
 
-We will combine several candidate-job relevance features:
+Core features implemented:
+- Semantic similarity ✅
+- Required skill coverage ✅
+- Preferred skill coverage ✅
+- Skill gap identification ✅
 
-- Semantic similarity
-- Required skill coverage
-- Preferred skill coverage
-- Relevant experience
-- Projects
-- Education
-- Certifications
+Remaining (for Recruiter Mode ranking):
+- Relevant experience extraction
+- Projects relevance
+- Education matching
+- Certifications matching
 
-These features will support explainable candidate evaluation.
+These features will support explainable candidate evaluation and LambdaMART training.
 
 ### Stage 5 — Learning-to-Rank
 
-**Status: Planned**
+**Status: 🔄 Planned**
 
 We plan to use LightGBM LambdaMART for Recruiter Mode.
 
@@ -684,7 +879,7 @@ A meaningful ranking model requires relevance-labeled resume-job pairs. Syntheti
 
 ### Stage 6 — Learning Resource Recommendation
 
-**Status: Planned**
+**Status: 🔄 Planned**
 
 We will build a course retrieval system using embeddings and ChromaDB.
 
@@ -979,16 +1174,16 @@ Resume data should be handled securely, with appropriate consent, access control
 
 The project is under active development. The following limitations are known:
 
-1. The skill extractor currently uses keyword and dictionary matching.
+1. The skill extractor currently uses keyword and dictionary matching (dictionary-based, not NLP-based).
 2. OCR for scanned resumes has not been implemented.
-3. Semantic similarity has only been tested on an initial example.
-4. Semantic similarity is not equivalent to candidate qualification.
-5. The custom spaCy NER model has not yet been trained.
-6. LambdaMART has not yet been trained.
-7. Relevance samples currently contain synthetic labels.
-8. Course recommendation is not yet integrated.
-9. FastAPI and Streamlit workflows are not yet complete.
-10. Production deployment and Docker integration are pending.
+3. Semantic similarity is not equivalent to candidate qualification (cosine similarity ≠ hiring decision).
+4. The custom spaCy NER model has not yet been trained (Stage 3).
+5. LambdaMART has not yet been trained (Stage 5).
+6. Relevance samples currently contain synthetic labels (need human-reviewed judgments).
+7. Course recommendation is not yet integrated (Stage 6).
+8. FastAPI backend endpoints are not yet implemented (Stage 7).
+9. Streamlit frontend integration with FastAPI is pending (Stage 7).
+10. Production deployment and Docker integration are pending (Stage 8).
 
 These limitations will be addressed in subsequent development stages.
 
@@ -1030,7 +1225,7 @@ Our development approach follows these principles:
 
 ## 17. Final Project Vision
 
-The ultimate goal is to build a unified Resume Intelligence Platform that helps candidates understand their job readiness while helping recruiters identify relevant candidates more efficiently.
+The ultimate goal is to build AlgoMind - a unified Resume Intelligence Platform that helps candidates understand their job readiness while helping recruiters identify relevant candidates more efficiently.
 
 Rather than relying exclusively on keyword matching, the platform aims to combine structured resume information, semantic understanding, skill analysis, and learning-to-rank algorithms.
 
@@ -1038,7 +1233,7 @@ The result will be a modular, explainable, and data-driven recruitment intellige
 
 ---
 
-**Project:** AI-Powered Resume Intelligence & Semantic Ranking Platform  
+**Project:** AlgoMind - AI-Powered Resume Intelligence & Semantic Ranking Platform  
 **Development Status:** In Progress  
 **Core Approach:** NLP + Machine Learning + Semantic Search + Explainable Ranking  
 **Team:** Somya | Shivangi | Yashasvi

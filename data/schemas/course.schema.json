@@ -1,0 +1,62 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Course Catalogue Schema",
+  "description": "Structure for learning resources and course recommendations.",
+  "type": "object",
+  "properties": {
+    "course_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "Beginner",
+        "Intermediate",
+        "Advanced",
+        "All Levels"
+      ]
+    },
+    "duration": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "sample",
+        "external"
+      ]
+    }
+  },
+  "required": [
+    "course_id",
+    "title",
+    "platform",
+    "description",
+    "skills",
+    "level",
+    "duration",
+    "url",
+    "source"
+  ],
+  "additionalProperties": false
+}

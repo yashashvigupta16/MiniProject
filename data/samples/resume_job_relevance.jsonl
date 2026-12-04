@@ -1,0 +1,5 @@
+
+{"query_id":"JOB001","job_id":"JOB001","resume_id":"RES001","relevance_label":3,"label_source":"synthetic","rationale":"Strong overlap in Python, Pandas, Scikit-learn and machine learning projects."}
+{"query_id":"JOB001","job_id":"JOB001","resume_id":"RES002","relevance_label":1,"label_source":"synthetic","rationale":"Has Python and SQL but primarily demonstrates backend development experience."}
+{"query_id":"JOB002","job_id":"JOB002","resume_id":"RES001","relevance_label":1,"label_source":"synthetic","rationale":"Has Python and SQL but lacks demonstrated Java and Spring Boot experience."}
+{"query_id":"JOB002","job_id":"JOB002","resume_id":"RES002","relevance_label":3,"label_source":"synthetic","rationale":"Strong overlap in Java, SQL, Spring Boot and backend development projects."}

@@ -1,0 +1,67 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Job Description Dataset Schema",
+  "description": "Structure for processed job description records.",
+  "type": "object",
+  "properties": {
+    "job_id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": ["sample", "external"]
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "required_skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "preferred_skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "education": {
+      "type": "string"
+    },
+    "experience": {
+      "type": "string"
+    },
+    "responsibilities": {
+      "type": "string"
+    },
+    "cleaned_text": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "character_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["character_count"],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "job_id",
+    "source",
+    "job_title",
+    "required_skills",
+    "preferred_skills",
+    "education",
+    "experience",
+    "responsibilities",
+    "cleaned_text",
+    "metadata"
+  ],
+  "additionalProperties": false
+}

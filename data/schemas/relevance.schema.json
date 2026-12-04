@@ -1,0 +1,42 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Resume Job Relevance Schema",
+  "description": "Structure for resume-job relevance judgments.",
+  "type": "object",
+  "properties": {
+    "query_id": {
+      "type": "string"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "resume_id": {
+      "type": "string"
+    },
+    "relevance_label": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "label_source": {
+      "type": "string",
+      "enum": [
+        "synthetic",
+        "human_reviewed"
+      ]
+    },
+    "rationale": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "query_id",
+    "job_id",
+    "resume_id",
+    "relevance_label",
+    "label_source",
+    "rationale"
+  ],
+  "additionalProperties": false
+}

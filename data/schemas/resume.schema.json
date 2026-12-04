@@ -1,0 +1,79 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Resume Dataset Schema",
+  "description": "Structure for processed and anonymized resume records.",
+  "type": "object",
+  "properties": {
+    "resume_id": {
+      "type": "string",
+      "description": "Unique identifier for each resume."
+    },
+    "source": {
+      "type": "string",
+      "enum": ["sample", "external", "consented_upload"]
+    },
+    "sections": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "experience": {
+          "type": "string"
+        },
+        "education": {
+          "type": "string"
+        },
+        "projects": {
+          "type": "string"
+        },
+        "certifications": {
+          "type": "string"
+        },
+        "other": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "skills",
+        "experience",
+        "education",
+        "projects"
+      ],
+      "additionalProperties": false
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "file_type": {
+          "type": "string",
+          "enum": ["pdf", "docx"]
+        },
+        "character_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "file_type",
+        "character_count"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "resume_id",
+    "source",
+    "sections",
+    "metadata"
+  ],
+  "additionalProperties": false
+}
