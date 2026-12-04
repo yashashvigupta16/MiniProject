@@ -9,6 +9,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from core.preprocessing.text_cleaner import clean_text
+from ml_engine.skill_extractor import extract_skills_from_text
 from ml_engine.skill_vocabulary import UNSTRUCTURED_SKILL_VOCABULARY
 
 
@@ -48,33 +49,6 @@ RESPONSIBILITY_HEADINGS = {
     "job responsibilities",
     "key responsibilities",
 }
-
-UNSTRUCTURED_SKILL_VOCABULARY = [
-    "Python",
-    "Java",
-    "SQL",
-    "R",
-    "Excel",
-    "Power BI",
-    "Tableau",
-    "Pandas",
-    "NumPy",
-    "Scikit-learn",
-    "Machine Learning",
-    "Deep Learning",
-    "TensorFlow",
-    "PyTorch",
-    "Statistics",
-    "Data Visualization",
-    "Data Analysis",
-    "Data Mining",
-    "Data Modeling",
-    "ETL",
-    "Microsoft Azure",
-    "AWS",
-    "Hadoop",
-    "Spark",
-]
 
 
 
@@ -216,15 +190,7 @@ def extract_skills_from_unstructured_text(text):
     if not text:
         return []
 
-    detected_skills = []
-
-    for skill in UNSTRUCTURED_SKILL_VOCABULARY:
-        pattern = r"(?<!\w)" + re.escape(skill) + r"(?!\w)"
-
-        if re.search(pattern, text, re.IGNORECASE):
-            detected_skills.append(skill)
-
-    return detected_skills
+    return extract_skills_from_text(text)
 
 
 def extract_labeled_value(text, label):

@@ -127,3 +127,28 @@ def test_responsibilities_stop_at_education():
 
     assert "Develop machine learning models." in result["responsibilities"]
     assert "Education" not in result["responsibilities"]
+
+
+def test_unstructured_vocabulary_not_shadowed():
+    from core.parser import job_parser
+    from ml_engine.skill_vocabulary import CANONICAL_SKILLS
+
+    assert job_parser.UNSTRUCTURED_SKILL_VOCABULARY == CANONICAL_SKILLS
+    assert len(job_parser.UNSTRUCTURED_SKILL_VOCABULARY) > 600
+
+
+def test_unstructured_jd_extracts_full_vocabulary_and_aliases():
+    jd = (
+        "We are hiring a Software Engineer proficient in FastAPI, React, "
+        "TypeScript, and postgres. Experience with Docker and k8s is nice to have."
+    )
+
+    result = parse_job_description(jd)
+
+    assert "FastAPI" in result["required_skills"]
+    assert "React" in result["required_skills"]
+    assert "TypeScript" in result["required_skills"]
+    assert "PostgreSQL" in result["required_skills"]
+    assert "Docker" in result["preferred_skills"]
+    assert "Kubernetes" in result["preferred_skills"]
+

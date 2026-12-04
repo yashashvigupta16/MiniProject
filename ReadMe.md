@@ -3,9 +3,9 @@
 An intelligent resume analysis and candidate ranking platform that uses Natural Language Processing (NLP), Machine Learning (ML), semantic similarity, and data-driven evaluation to improve the resume screening process.
 
 **Project Status:** Active Development  
-**Current Phase:** ML Engine Complete · Backend Foundation In Progress · Frontend Integration Complete  
+**Current Phase:** Core Parsing & ML Engine Complete · Standalone HTML Candidate UI Prototype · FastAPI Backend & PostgreSQL Integration Next  
 **Development Approach:** Modular, test-driven, local-first architecture  
-**Test Coverage:** 157 tests passing
+**Test Coverage:** 157 tests across 19 test modules (125 offline unit/schema tests + 32 semantic/integration tests requiring `all-MiniLM-L6-v2`)
 
 ---
 
@@ -147,13 +147,13 @@ The project follows a modular architecture.
 
 ### Major architectural components
 
-**Frontend — Streamlit**
+**Frontend — HTML/JS Prototype (Current) & Streamlit (Planned)**
 
-Provides the user interface for Candidate Mode and Recruiter Mode.
+A standalone HTML/CSS/JS Candidate Mode prototype (`frontend/AlgoMind – Resume and job match.html`) currently provides the interactive UI using browser `localStorage` and client-side file parsing. Production integration will connect the UI to the FastAPI backend.
 
 **Backend — FastAPI**
 
-Will handle API requests, validation, communication between the frontend and intelligence engine, and response generation.
+Will handle API requests, validation, PostgreSQL persistence, communication between the frontend and intelligence engine, and response generation (`backend/main.py` is currently an empty placeholder; see `backend/README_FASTAPI.md` for the API plan).
 
 **Core Processing Engine**
 
@@ -165,7 +165,7 @@ Responsible for skill extraction, normalization, semantic representation, skill 
 
 **Data Layer**
 
-Stores datasets, annotations, reference data, and application metadata.
+PostgreSQL for persistent relational application data (users, resumes, job descriptions, analyses, saved roles, and rankings), alongside local datasets, annotations, and reference files.
 
 ---
 
@@ -176,16 +176,17 @@ Stores datasets, annotations, reference data, and application metadata.
 | Python | Main programming language |
 | PyMuPDF | PDF text extraction |
 | python-docx | DOCX document processing |
-| FastAPI | Backend API |
-| Streamlit | Frontend interface |
+| FastAPI | Backend API (planned) |
+| HTML / CSS / JS | Current standalone Candidate Mode UI prototype |
+| Streamlit | Planned frontend interface |
 | Pandas | Dataset processing |
 | NumPy | Numerical operations |
 | Sentence Transformers | Semantic text embeddings |
 | Scikit-learn | ML utilities and evaluation |
-| spaCy | Custom NLP and skill extraction |
-| LightGBM | Learning-to-rank model |
-| ChromaDB | Learning resource retrieval |
-| SQLite | Initial metadata storage |
+| spaCy | Custom NLP and skill extraction (planned) |
+| LightGBM | Learning-to-rank model (planned) |
+| ChromaDB | Learning resource retrieval (planned) |
+| PostgreSQL | Primary relational database (in progress) |
 | Pytest | Automated testing |
 | Docker | Future containerization |
 
@@ -208,15 +209,14 @@ We are currently using the pretrained model for inference. We have not fine-tune
 The current project structure is organized into separate modules.
 
 ```text
-resume-intelligence-platform/
+MiniProject/
 │
 ├── frontend/
-│   └── app.py
+│   └── AlgoMind – Resume and job match.html
 │
 ├── backend/
-│   ├── main.py
-│   ├── schemas/
-│   └── README_FASTAPI.md
+│   ├── main.py                  # Placeholder (0 bytes) — FastAPI app to be implemented
+│   └── README_FASTAPI.md        # Planned API endpoints, schemas & structure
 │
 ├── core/
 │   ├── __init__.py
@@ -250,10 +250,6 @@ resume-intelligence-platform/
 │   └── batch_analyzer.py
 │
 ├── data/
-│   ├── raw/
-│   │   ├── resumes/
-│   │   └── job_descriptions/
-│   │
 │   ├── processed/
 │   │   └── onet_software_skills.csv
 │   │
@@ -296,15 +292,20 @@ resume-intelligence-platform/
 │   ├── test_semantic_matcher.py
 │   ├── test_compatibility_scorer.py
 │   ├── test_skill_gap_analyzer.py
-│   └── test_resume_job_analyzer.py
+│   ├── test_resume_job_analyzer.py
+│   └── test_batch_analyzer.py
 │
+├── inspect_onet.py
+├── inspect_onet_quality.py
+├── preprocess_onet.py
+├── test_resume_job_analyzer.py
 ├── requirements.txt
 ├── .gitignore
 ├── .env.example
-└── README.md
+└── ReadMe.md
 ```
 
-**Note:** All ML Engine modules are now implemented. The backend FastAPI implementation is the next major milestone.
+**Note:** Core parsing and ML Engine modules (including Recruiter Mode `batch_analyzer.py`) are implemented. FastAPI backend implementation, PostgreSQL database integration, and wiring the frontend to the backend are the next major milestones.
 
 ---
 
@@ -772,13 +773,13 @@ The test suites cover:
 - Resume-job analysis pipeline
 - **Batch resume analysis (Recruiter Mode)**
 
-**Last reported test milestone:**
+**Total test suite:**
 
 <pre>
-157 test cases passed
+157 test cases across 19 test files
 </pre>
 
-The test count represents the last full-suite result. All tests pass as of the latest run.
+Note: 125 offline unit/schema/parser tests run without external downloads, while 32 semantic/analyzer/batch tests (`test_semantic_matcher.py`, `test_resume_job_analyzer.py`, `test_batch_analyzer.py`) load `sentence-transformers/all-MiniLM-L6-v2` and require either a local Hugging Face cache or internet access on first run.
 
 ### Running the tests
 
@@ -807,7 +808,7 @@ The project is being developed in stages.
 - Skill normalization
 - Dictionary-based skill extraction
 - Skill matching
-- **Consolidated skill vocabulary** (80+ skills, 9 categories)
+- **Consolidated skill vocabulary** (652 canonical skills across 37 categories)
 
 ### Stage 2 — Semantic Intelligence
 
@@ -887,15 +888,14 @@ It will recommend relevant learning resources based on missing skills.
 
 ### Stage 7 — Full Application Integration
 
-**Status: Planned**
+**Status: 🔄 In Progress**
 
-- FastAPI endpoints
-- Streamlit interface
-- Candidate Mode
-- Recruiter Mode
-- Candidate comparison
-- Export functionality
-- Database integration
+- Standalone HTML Candidate Mode UI prototype (`frontend/AlgoMind – Resume and job match.html` with client-side `localStorage`) ✅
+- FastAPI backend endpoints (`backend/main.py` placeholder created; routes, schemas, and services pending)
+- PostgreSQL database integration (schema design, SQLAlchemy/ORM models, Alembic migrations, persistence)
+- Connect frontend to FastAPI backend (replace client-side heuristics & `localStorage`)
+- Recruiter Mode UI (multi-resume upload, candidate ranking table, comparison & shortlist export)
+- Streamlit interface (optional/planned)
 
 ### Stage 8 — Production Readiness
 
@@ -981,7 +981,7 @@ Responsibilities:
 4. Integrate the NLP and ML modules.
 5. Develop Candidate Mode workflows.
 6. Develop Recruiter Mode workflows.
-7. Integrate SQLite for initial application metadata.
+7. Integrate PostgreSQL for persistent application data (users, resumes, job descriptions, analyses, saved roles, and rankings).
 8. Integrate ChromaDB for course retrieval.
 9. Develop the Streamlit interface in coordination with the team.
 10. Implement result presentation and shortlist export.
@@ -1121,7 +1121,7 @@ python -c "import pymupdf, docx, fastapi, streamlit, pytest, sentence_transforme
 python -m pytest tests/ -v
 ```
 
-**Note:** The complete application is not yet ready to launch. The frontend and backend integration stages are still under development.
+**Note:** The full-stack application is still under development. The FastAPI backend (`backend/main.py`) is not yet implemented, while the standalone HTML frontend (`frontend/AlgoMind – Resume and job match.html`) can be opened directly in a browser as a client-side prototype.
 
 ---
 
@@ -1181,9 +1181,10 @@ The project is under active development. The following limitations are known:
 5. LambdaMART has not yet been trained (Stage 5).
 6. Relevance samples currently contain synthetic labels (need human-reviewed judgments).
 7. Course recommendation is not yet integrated (Stage 6).
-8. FastAPI backend endpoints are not yet implemented (Stage 7).
-9. Streamlit frontend integration with FastAPI is pending (Stage 7).
-10. Production deployment and Docker integration are pending (Stage 8).
+8. FastAPI backend endpoints are not yet implemented (`backend/main.py` is currently empty; planned design is in `backend/README_FASTAPI.md`).
+9. The current frontend (`frontend/AlgoMind – Resume and job match.html`) is a standalone HTML/JS Candidate Mode prototype using `localStorage` and a small client-side skill dictionary; it is not yet connected to FastAPI, the Python ML Engine, or PostgreSQL, and Recruiter Mode UI is not yet built.
+10. PostgreSQL database integration (models, migrations, and API persistence) is in progress.
+11. Production deployment and Docker integration are pending (Stage 8).
 
 These limitations will be addressed in subsequent development stages.
 
