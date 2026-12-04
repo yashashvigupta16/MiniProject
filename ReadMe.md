@@ -3,13 +3,9 @@
 An intelligent resume analysis and candidate ranking platform that uses Natural Language Processing (NLP), Machine Learning (ML), semantic similarity, and data-driven evaluation to improve the resume screening process.
 
 **Project Status:** Active Development  
-<<<<<<< HEAD
-**Current Phase:** Core Parsing & ML Engine Complete · Standalone HTML Candidate UI Prototype · FastAPI Backend & PostgreSQL Integration Next  
-=======
-**Current Phase:** ML Engine Complete · Frontend UI Complete · Backend Integration Complete 
->>>>>>> e7809a8eb5c60678aab22c0cbd945716e7943129
+**Current Phase:** Core & ML Engine Complete · FastAPI + PostgreSQL + Alembic Complete · Candidate & Recruiter UI Wired  
 **Development Approach:** Modular, test-driven, local-first architecture  
-**Test Coverage:** 157 tests across 19 test modules (125 offline unit/schema tests + 32 semantic/integration tests requiring `all-MiniLM-L6-v2`)
+**Test Coverage:** 159 tests across 19 test modules (127 offline unit/schema tests + 32 semantic/integration tests requiring `all-MiniLM-L6-v2`)
 
 ---
 
@@ -867,13 +863,11 @@ It will recommend relevant learning resources based on missing skills.
 
 ### Stage 7 — Full Application Integration
 
-**Status: 🔄 In Progress**
+**Status: ✅ Core Complete (Candidate + Recruiter Modes Wired to PostgreSQL)**
 
-- Standalone HTML Candidate Mode UI prototype (`frontend/AlgoMind – Resume and job match.html` with client-side `localStorage`) ✅
-- FastAPI backend endpoints (`backend/main.py` placeholder created; routes, schemas, and services pending)
-- PostgreSQL database integration (schema design, SQLAlchemy/ORM models, Alembic migrations, persistence)
-- Connect frontend to FastAPI backend (replace client-side heuristics & `localStorage`)
-- Recruiter Mode UI (multi-resume upload, candidate ranking table, comparison & shortlist export)
+- FastAPI backend (`backend/main.py`) with `lifespan` model loading, CORS, `/health`, `/version`, `/auth/*`, `/analyze`, `/analyze/file`, `/analyses`, `/saved-roles`, `/roadmap`, `/batch-analyze`, `/rankings/*`, `/skills/*`, `/onet/*` ✅
+- PostgreSQL database integration (`backend/database.py`, 8 SQLAlchemy models in `backend/models/`, Alembic migrations in `alembic/`) ✅
+- Candidate Mode & Recruiter Mode UI (`frontend/AlgoMind – Resume and job match.html`) wired to FastAPI + PostgreSQL with JWT auth & CSV/JSON shortlist export ✅
 - Streamlit interface (optional/planned)
 
 ### Stage 8 — Production Readiness
@@ -1160,10 +1154,8 @@ The project is under active development. The following limitations are known:
 5. LambdaMART has not yet been trained (Stage 5).
 6. Relevance samples currently contain synthetic labels (need human-reviewed judgments).
 7. Course recommendation is not yet integrated (Stage 6).
-8. FastAPI backend endpoints are not yet implemented (`backend/main.py` is currently empty; planned design is in `backend/README_FASTAPI.md`).
-9. The current frontend (`frontend/AlgoMind – Resume and job match.html`) is a standalone HTML/JS Candidate Mode prototype using `localStorage` and a small client-side skill dictionary; it is not yet connected to FastAPI, the Python ML Engine, or PostgreSQL, and Recruiter Mode UI is not yet built.
-10. PostgreSQL database integration (models, migrations, and API persistence) is in progress.
-11. Production deployment and Docker integration are pending (Stage 8).
+8. Custom spaCy NER (Stage 3), LightGBM LambdaMART (Stage 5), ChromaDB course retrieval (Stage 6), and OCR for scanned PDFs are still planned.
+9. Production deployment and Docker integration are pending (Stage 8).
 
 These limitations will be addressed in subsequent development stages.
 
