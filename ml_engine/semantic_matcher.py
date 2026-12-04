@@ -17,9 +17,12 @@ class SemanticMatcher:
         self.model = None
 
         if self.backend == "local":
-            from sentence_transformers import SentenceTransformer
+            try:
+                from sentence_transformers import SentenceTransformer
 
-            self.model = SentenceTransformer(model_name)
+                self.model = SentenceTransformer(model_name)
+            except ImportError:
+                self.backend = "tfidf"
         elif self.backend != "tfidf":
             raise ValueError(f"Unsupported SEMANTIC_BACKEND: {self.backend}")
 
