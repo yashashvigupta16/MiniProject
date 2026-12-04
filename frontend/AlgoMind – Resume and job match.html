@@ -373,6 +373,7 @@ tr.sel-row{background:var(--p3)}
       <button data-p="workspace">Workspace</button>
       <button data-p="analyses">My Analyses</button>
       <button data-p="roadmap">Roadmap</button>
+      <button data-p="recruiter">Recruiter</button>
     </nav>
     <button class="icon-btn" id="themeBtn" aria-label="Toggle dark theme" title="Toggle theme">◐</button>
     <div class="me">
@@ -513,6 +514,36 @@ tr.sel-row{background:var(--p3)}
         </dl>
       </div>
     </section>
+
+    <!-- recruiter mode -->
+    <section id="p-recruiter" class="hidden">
+      <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+        <div><h2>Recruiter Mode — Batch Ranking</h2><p class="muted">Upload multiple PDF/DOCX resumes and rank candidates against one job description.</p></div>
+        <select class="in" id="recHistorySel" style="width:auto;min-width:220px"><option value="">Previous batch runs...</option></select>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h3>1. Candidate Resumes</h3>
+          <p class="muted" style="margin:4px 0 12px;font-size:13px">Select 1 or more PDF / DOCX files.</p>
+          <input type="file" id="recFiles" accept=".pdf,.docx" multiple class="in" style="padding:14px">
+          <div id="recFileList" class="muted" style="margin-top:10px;font-size:13px">No files selected.</div>
+        </div>
+        <div class="card">
+          <h3>2. Target Job Description</h3>
+          <div class="grid2" style="gap:10px">
+            <div><label class="f" for="recTitle">Job title</label><input class="in" id="recTitle" placeholder="e.g. ML Engineer"></div>
+            <div><label class="f" for="recTie">Tiebreaker</label><select class="in" id="recTie"><option value="semantic">Semantic Similarity</option><option value="required_skills">Required Skills</option><option value="preferred_skills">Preferred Skills</option></select></div>
+          </div>
+          <label class="f" for="recJd">Job description</label>
+          <textarea class="in" id="recJd" style="min-height:115px" placeholder="Paste required & preferred skills..."></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="recRun">Analyze &amp; Rank Candidates</button>
+        <span class="err" id="recErr" style="margin:0"></span>
+      </div>
+      <div id="recResults" class="hidden" style="margin-top:22px"></div>
+    </section>
   </main>
 </div>
 <div class="toast hidden" id="toast"></div>
@@ -523,7 +554,7 @@ tr.sel-row{background:var(--p3)}
 (function(){
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let user=store.get('am_user',null), apps=store.get('am_apps',[]), savedRoles=store.get('am_roles',[]), resume=store.get('am_resume',null), resumeLibrary=store.get('am_res_lib',[]), roadDone=store.get('am_road_done',{}), selAnalysisId=null, last=null, mode='in';
+let user=store.get('am_user',null), apps=store.get('am_apps',[]), savedRoles=store.get('am_roles',[]), resume=store.get('am_resume',null), resumeLibrary=store.get('am_res_lib',[]), roadDone=store.get('am_road_done',{}), selAnalysisId=null, last=null, mode='in', currentPage='dashboard';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2200)}
 
@@ -533,6 +564,103 @@ const saved=store.get('am_theme','light');
 setTheme(saved);
 $('#themeBtn').onclick=()=>{const dark=document.documentElement.dataset.theme==='dark';setTheme(dark?'light':'dark')};
 
+const API_BASE=(location.origin&&location.origin.startsWith('http')?location.origin:'http://localhost:8000')+'/api/v1';
+let token=store.get('am_token',null);
+function mapApiUser(u,existingPhoto){
+  return {
+    id:u.id,
+    name:u.full_name,
+    email:u.email,
+    role:u.role,
+    phone:u.phone||'',
+    dob:u.dob||'',
+    qual:u.qualification||'',
+    exp:u.experience_summary||'',
+    obj:u.career_objective||'',
+    photo:existingPhoto||u.photo_url||''
+  };
+}
+async function apiFetch(path,opts={}){
+  const headers={'Content-Type':'application/json',...(opts.headers||{})};
+  if(token)headers.Authorization='Bearer '+token;
+  const res=await fetch(API_BASE+path,{...opts,headers});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok){
+    const msg=Array.isArray(data.detail)?data.detail.map(e=>e.msg).join(', '):(data.detail||'Request failed');
+    const err=new Error(msg);err.status=res.status;throw err;
+  }
+  return data;
+}
+function mapApiAnalysis(a){
+  const ok=[...(a.matched_required_skills||[]),...(a.matched_preferred_skills||[])];
+  const bad=[...(a.missing_required_skills||[]),...(a.missing_preferred_skills||[])];
+  const req=[...(a.matched_required_skills||[]),...(a.missing_required_skills||[])];
+  const pct=Math.round(a.compatibility_score||0);
+  const sem=Math.round((a.cosine_similarity||0)*100);
+  const dt=new Date(a.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  return {
+    id:a.id,
+    title:a.job_title||'Untitled role',
+    resumeName:a.resume_filename||'Resume',
+    pct,
+    req:req.length?req:[...ok,...bad],
+    ok,
+    bad,
+    extra:a.additional_skills||[],
+    okSkills:ok,
+    badSkills:bad,
+    extraSkills:a.additional_skills||[],
+    breakdown:{
+      semantic:sem,
+      skills:Math.round(a.required_coverage||0),
+      projects:Math.min(95,Math.round(pct*0.95+5)),
+      education:80,
+      experience:Math.max(45,pct-5)
+    },
+    weak:bad.slice(0,3).map(s=>({skill:s,cur:30,target:75})),
+    geminiWhy:a.explanation||'',
+    sbertOpinion:`SBERT semantic similarity scored ${sem}% across overall role context and domain terminology.`,
+    sbertScore:sem,
+    date:dt,
+    status:a.status||'Saved',
+    userEmail:user?user.email:''
+  };
+}
+async function syncFromServer(){
+  if(!token)return;
+  try{
+    const [anList,roleList,roadList]=await Promise.all([
+      apiFetch('/analyses'),
+      apiFetch('/saved-roles'),
+      apiFetch('/roadmap')
+    ]);
+    const mapped=anList.map(mapApiAnalysis);
+    apps=mapped;
+    resumeLibrary=mapped;
+    if(mapped.length){
+      resume={name:mapped[0].resumeName,text:'',skills:[...mapped[0].ok,...mapped[0].extra],date:mapped[0].date};
+      store.set('am_resume',resume);
+      if(!selAnalysisId)selAnalysisId=mapped[0].id;
+    }else{
+      resume=null;store.set('am_resume',null);
+    }
+    savedRoles=roleList.map(r=>({
+      id:r.id,
+      title:r.title,
+      jd:r.job_description_text||'',
+      date:new Date(r.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
+    }));
+    roadDone={};
+    roadList.forEach(it=>{if(it.is_completed)roadDone[it.task_key]=true;});
+    store.set('am_apps',apps);
+    store.set('am_res_lib',resumeLibrary);
+    store.set('am_roles',savedRoles);
+    store.set('am_road_done',roadDone);
+    go(currentPage);
+  }catch(err){
+    console.error('Sync failed:',err);
+  }
+}
 /* auth */
 function setAuthMode(m){
   mode=m;
@@ -554,16 +682,33 @@ $('#landStartBtn').onclick=()=>openAuth('up');
 $('#landFootCta').onclick=()=>openAuth('up');
 $('#lBack').onclick=()=>{$('#login').classList.add('hidden');$('#landing').classList.remove('hidden')};
 $$('.tabs button').forEach(b=>b.onclick=()=>setAuthMode(b.dataset.m));
-$('#lGo').onclick=()=>{
+$('#lGo').onclick=async()=>{
   const m=$('#lMail').value.trim(),p=$('#lPass').value,n=$('#lName').value.trim();
   if(!/^\S+@\S+\.\S+$/.test(m))return $('#lErr').textContent='Enter a valid email address.';
   if(p.length<6)return $('#lErr').textContent='Password must be at least 6 characters.';
   if(mode==='up'&&!n)return $('#lErr').textContent='Enter your full name.';
-  const nm=n||m.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
-  user={name:nm,email:m};store.set('am_user',user);boot();
+  const btn=$('#lGo');btn.disabled=true;$('#lErr').textContent='';
+  try{
+    const data=mode==='up'
+      ?await apiFetch('/auth/signup',{method:'POST',body:JSON.stringify({email:m,password:p,full_name:n})})
+      :await apiFetch('/auth/login',{method:'POST',body:JSON.stringify({email:m,password:p})});
+    token=data.access_token;store.set('am_token',token);
+    user=mapApiUser(data.user,user&&user.email===data.user.email?user.photo:'');
+    store.set('am_user',user);
+    $('#lPass').value='';
+    boot();
+  }catch(err){
+    $('#lErr').textContent=err.message||'Could not reach backend server.';
+  }finally{
+    btn.disabled=false;
+  }
 };
 ['#lMail','#lPass','#lName'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')$('#lGo').click()}));
-$('#out').onclick=()=>{user=null;store.set('am_user',null);$('#menu').classList.add('hidden');boot()};
+$('#out').onclick=()=>{
+  user=null;token=null;apps=[];savedRoles=[];resumeLibrary=[];roadDone={};resume=null;last=null;selAnalysisId=null;
+  ['am_user','am_token','am_apps','am_roles','am_resume','am_res_lib','am_road_done'].forEach(k=>store.set(k,null));
+  $('#menu').classList.add('hidden');boot();
+};
 function renderAvatars(){
   if(!user)return;
   const ini=user.name.split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase()||'A';
@@ -574,11 +719,7 @@ function renderAvatars(){
   });
   $('#pPhotoClear').classList.toggle('hidden',!user.photo);
 }
-function boot(){
-  $('#landing').classList.toggle('hidden',!!user);
-  $('#login').classList.add('hidden');
-  $('#app').classList.toggle('hidden',!user);
-  if(!user)return;
+function fillUserUI(){
   renderAvatars();
   $('#nm1').textContent=user.name.split(' ')[0];$('#nm2').textContent=user.name;$('#em2').textContent=user.email;
   $('#pName').textContent=user.name;$('#pMail').textContent=user.email;
@@ -589,7 +730,24 @@ function boot(){
   $('#pQual').value=user.qual||'';
   $('#pExp').value=user.exp||'';
   $('#pObj').value=user.obj||'';
+}
+function boot(){
+  $('#landing').classList.toggle('hidden',!!user);
+  $('#login').classList.add('hidden');
+  $('#app').classList.toggle('hidden',!user);
+  if(!user)return;
+  fillUserUI();
   go('dashboard');
+  if(token){
+    apiFetch('/auth/me').then(u=>{
+      user=mapApiUser(u,user?user.photo:'');
+      store.set('am_user',user);
+      fillUserUI();
+      syncFromServer();
+    }).catch(err=>{
+      if(err.status===401){user=null;token=null;store.set('am_user',null);store.set('am_token',null);boot();}
+    });
+  }
 }
 $('#pPhotoInput').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
@@ -598,23 +756,36 @@ $('#pPhotoInput').onchange=e=>{
   rd.readAsDataURL(f);
 };
 $('#pPhotoClear').onclick=()=>{delete user.photo;store.set('am_user',user);renderAvatars();toast('Profile photo removed')};
-$('#pSave').onclick=()=>{
+$('#pSave').onclick=async()=>{
   const v=$('#pEdit').value.trim();if(!v)return toast('Full name is required');
   const em=$('#pEmailInput').value.trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return toast('Enter a valid email');
-  user.name=v;
-  if(em)user.email=em;
-  user.phone=$('#pPhone').value.trim();
-  user.dob=$('#pDob').value;
-  user.qual=$('#pQual').value.trim();
-  user.exp=$('#pExp').value.trim();
-  user.obj=$('#pObj').value.trim();
-  store.set('am_user',user);boot();go('profile');toast('Profile updated');
+  const body={
+    full_name:v,
+    email:em||user.email,
+    phone:$('#pPhone').value.trim()||null,
+    dob:$('#pDob').value||null,
+    qualification:$('#pQual').value.trim()||null,
+    experience_summary:$('#pExp').value.trim()||null,
+    career_objective:$('#pObj').value.trim()||null
+  };
+  try{
+    if(token){
+      const updated=await apiFetch('/auth/profile',{method:'PUT',body:JSON.stringify(body)});
+      user=mapApiUser(updated,user.photo);
+    }else{
+      user.name=v;if(em)user.email=em;user.phone=body.phone||'';user.dob=body.dob||'';user.qual=body.qualification||'';user.exp=body.experience_summary||'';user.obj=body.career_objective||'';
+    }
+    store.set('am_user',user);fillUserUI();go('profile');toast('Profile updated');
+  }catch(err){
+    toast(err.message||'Could not update profile');
+  }
 };
 
 /* nav */
 $('#meBtn').onclick=e=>{e.stopPropagation();$('#menu').classList.toggle('hidden')};
 document.addEventListener('click',e=>{if(!e.target.closest('.me'))$('#menu').classList.add('hidden')});
 function go(p){
+  currentPage=p;
   $$('main > section').forEach(s=>s.classList.toggle('hidden',s.id!=='p-'+p));
   $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
   $('#menu').classList.add('hidden');
@@ -624,6 +795,7 @@ function go(p){
   if(p==='resume')renderResume();
   if(p==='saved-roles')renderSavedRoles();
   if(p==='profile')renderProfile();
+  if(p==='recruiter')renderRecruiter();
   window.scrollTo(0,0);
 }
 $$('[data-p]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.p)));
@@ -700,24 +872,56 @@ function enrichAnalysis(r,title,rName,resumeText){
   const sbertOpinion=`SBERT semantic similarity is ${sem}% based on overall resume-to-JD context, project terminology, and ${r.extra.length} transferable skills.`;
   return {breakdown:{semantic:sem,skills:r.pct,projects:proj,education:edu,experience:exp},weak,geminiWhy,sbertOpinion,sbertScore:sem};
 }
-$('#run').onclick=()=>{
-  const r=$('#resumeTxt').value.trim(),jd=$('#jdTxt').value.trim();
-  if(!r)return $('#aErr').textContent='Add your resume first.';
+$('#run').onclick=async()=>{
+  const r=$('#resumeTxt').value.trim(),jd=$('#jdTxt').value.trim(),f=$('#file').files[0];
+  if(!r&&!f)return $('#aErr').textContent='Add your resume first.';
   if(!jd)return $('#aErr').textContent='Add a job description.';
-  const res=analyze(r,jd);
-  if(!res.req.length)return $('#aErr').textContent='No known skills found in the job description. Paste the full requirements section.';
   $('#aErr').textContent='';
-  const title=$('#jobTitle').value.trim()||'Untitled role';
-  const dt=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-  const rName=$('#fname').textContent||'Pasted resume';
-  const meta=enrichAnalysis(res,title,rName,r);
-  last={...res,...meta,title,date:dt,resumeName:rName};
-  resume={name:rName,text:r,skills:find(r),date:dt};store.set('am_resume',resume);
-  const libEntry={id:Date.now(),userEmail:user?user.email:'',resumeName:rName,title,jd,pct:res.pct,ok:res.ok,bad:res.bad,extra:res.extra,...meta,date:dt};
-  resumeLibrary.unshift(libEntry);
-  store.set('am_res_lib',resumeLibrary);
-  selAnalysisId=libEntry.id;
-  show(res);
+  const title=$('#jobTitle').value.trim()||'';
+  const rName=$('#fname').textContent||(f?f.name:'Pasted resume');
+  const btn=$('#run');btn.disabled=true;const prevTxt=btn.textContent;btn.textContent='Analyzing...';
+  try{
+    let entry;
+    if(token){
+      let apiRes;
+      if(f&&(f.name.toLowerCase().endsWith('.pdf')||f.name.toLowerCase().endsWith('.docx'))){
+        const fd=new FormData();
+        fd.append('file',f);
+        fd.append('job_description',jd);
+        if(title)fd.append('job_title',title);
+        const resp=await fetch(API_BASE+'/analyze/file',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
+        const data=await resp.json().catch(()=>({}));
+        if(!resp.ok)throw new Error(data.detail||'File analysis failed');
+        apiRes=data;
+      }else{
+        apiRes=await apiFetch('/analyze',{method:'POST',body:JSON.stringify({resume_text:r,job_description:jd,job_title:title||null,resume_filename:rName})});
+      }
+      entry=mapApiAnalysis(apiRes);
+      apps=[entry,...apps.filter(x=>x.id!==entry.id)];
+      resumeLibrary=[entry,...resumeLibrary.filter(x=>x.id!==entry.id)];
+      last=entry;
+      selAnalysisId=entry.id;
+      resume={name:entry.resumeName,text:r,skills:[...entry.ok,...entry.extra],date:entry.date};
+      store.set('am_resume',resume);
+      store.set('am_apps',apps);
+      store.set('am_res_lib',resumeLibrary);
+      show(entry);
+    }else{
+      const res=analyze(r,jd);
+      if(!res.req.length)return $('#aErr').textContent='No known skills found in the job description. Paste the full requirements section.';
+      const dt=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+      const meta=enrichAnalysis(res,title||'Untitled role',rName,r);
+      last={...res,...meta,title:title||'Untitled role',date:dt,resumeName:rName};
+      resume={name:rName,text:r,skills:find(r),date:dt};store.set('am_resume',resume);
+      const libEntry={id:Date.now(),userEmail:user?user.email:'',resumeName:rName,title:title||'Untitled role',jd,pct:res.pct,ok:res.ok,bad:res.bad,extra:res.extra,...meta,date:dt};
+      resumeLibrary.unshift(libEntry);store.set('am_res_lib',resumeLibrary);selAnalysisId=libEntry.id;
+      show(res);
+    }
+  }catch(err){
+    $('#aErr').textContent=err.message||'Analysis failed.';
+  }finally{
+    btn.disabled=false;btn.textContent=prevTxt;
+  }
 };
 function show(r){
   $('#results').classList.remove('hidden');
@@ -738,17 +942,34 @@ function show(r){
   let n=0;const t=setInterval(()=>{n+=Math.max(1,Math.round(r.pct/25));if(n>=r.pct){n=r.pct;clearInterval(t)}$('#pct').textContent=n+'%'},30);
   $('#results').scrollIntoView({behavior:'smooth',block:'start'});
 }
-$('#save').onclick=()=>{
+$('#save').onclick=async()=>{
   if(!last)return;
+  if(token&&typeof last.id==='number'){
+    try{
+      await apiFetch('/analyses/'+last.id+'/status',{method:'PATCH',body:JSON.stringify({status:'Saved'})});
+      last.status='Saved';
+      const it=apps.find(a=>a.id===last.id);if(it)it.status='Saved';
+      store.set('am_apps',apps);
+      return toast('Saved to My Analyses');
+    }catch(err){return toast(err.message||'Could not save');}
+  }
   const entry={id:Date.now(),title:last.title,resumeName:last.resumeName||'Resume',pct:last.pct,ok:last.ok.length,bad:last.bad.length,okSkills:last.ok,badSkills:last.bad,extraSkills:last.extra||[],breakdown:last.breakdown,weak:last.weak,geminiWhy:last.geminiWhy,sbertOpinion:last.sbertOpinion,sbertScore:last.sbertScore,date:last.date,status:'Saved'};
   apps.unshift(entry);
   selAnalysisId=entry.id;
   store.set('am_apps',apps);toast('Saved to My Analyses');
 };
-$('#saveRoleBtn').onclick=()=>{
+$('#saveRoleBtn').onclick=async()=>{
   const title=$('#jobTitle').value.trim()||(last&&last.title)||'Untitled role';
   const jd=$('#jdTxt').value.trim();
   if(!jd)return toast('Add a job description first');
+  if(token){
+    try{
+      const created=await apiFetch('/saved-roles',{method:'POST',body:JSON.stringify({title,job_description_text:jd})});
+      savedRoles.push({id:created.id,title:created.title,jd:created.job_description_text||'',date:new Date(created.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})});
+      store.set('am_roles',savedRoles);
+      return toast('Role saved to Saved Roles');
+    }catch(err){return toast(err.message||'Could not save role');}
+  }
   savedRoles.push({id:Date.now(),title,jd,date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})});
   store.set('am_roles',savedRoles);toast('Role saved to Saved Roles');
 };
@@ -928,7 +1149,7 @@ function renderRoadmap(){
           <p class="muted" style="font-size:12.5px;margin:0 0 10px">${esc(ph.desc)}</p>
           <div class="bar" style="margin-bottom:12px"><i style="width:${pp}%"></i></div>
           <div style="display:grid;gap:4px">
-            ${ph.items.map(t=>`<label class="task-row ${roadDone[t.id]?'done':''}"><input type="checkbox" class="road-chk" data-tid="${esc(t.id)}" ${roadDone[t.id]?'checked':''}><span><strong style="font-size:12px;color:var(--p1)">[${t.type}]</strong> ${esc(t.title)}</span></label>`).join('')}
+            ${ph.items.map(t=>`<label class="task-row ${roadDone[t.id]?'done':''}"><input type="checkbox" class="road-chk" data-tid="${esc(t.id)}" data-skill="${esc(t.skill)}" data-phase="${ph.id}" ${roadDone[t.id]?'checked':''}><span><strong style="font-size:12px;color:var(--p1)">[${t.type}]</strong> ${esc(t.title)}</span></label>`).join('')}
           </div>
         </div>`;
       }).join('')}
@@ -956,10 +1177,24 @@ function renderRoadmap(){
   </div>`;
 
   if($('#roadRoleSel'))$('#roadRoleSel').onchange=e=>{roadRoleIdx=+e.target.value;renderRoadmap()};
-  $$('.road-chk').forEach(chk=>chk.onchange=()=>{
+  $$('.road-chk').forEach(chk=>chk.onchange=async()=>{
     if(chk.checked)roadDone[chk.dataset.tid]=true;
     else delete roadDone[chk.dataset.tid];
     store.set('am_road_done',roadDone);
+    if(token){
+      try{
+        await apiFetch('/roadmap/toggle',{
+          method:'PUT',
+          body:JSON.stringify({
+            analysis_id:typeof target.id==='number'?target.id:null,
+            task_key:chk.dataset.tid,
+            skill_name:chk.dataset.skill||'General',
+            phase:chk.dataset.phase||'beg',
+            is_completed:chk.checked
+          })
+        });
+      }catch(err){toast(err.message||'Could not save roadmap progress');}
+    }
     renderRoadmap();
   });
 }
@@ -1070,10 +1305,23 @@ function renderApps(){
   </div>`;
 
   $$('.inspect-btn').forEach(btn=>btn.onclick=()=>{selAnalysisId=+btn.dataset.id;renderApps()});
-  $$('.st').forEach(s=>s.onchange=()=>{const it=apps.find(a=>a.id==s.dataset.id);if(it){it.status=s.value;store.set('am_apps',apps)}});
-  $$('.del').forEach(d=>d.onclick=()=>{
-    if(apps.length){apps=apps.filter(a=>a.id!=d.dataset.id);store.set('am_apps',apps)}
-    else{resumeLibrary=resumeLibrary.filter(a=>a.id!=d.dataset.id);store.set('am_res_lib',resumeLibrary)}
+  $$('.st').forEach(s=>s.onchange=async()=>{
+    const it=apps.find(a=>a.id==s.dataset.id);
+    if(it){
+      it.status=s.value;store.set('am_apps',apps);
+      if(token){
+        try{await apiFetch('/analyses/'+s.dataset.id+'/status',{method:'PATCH',body:JSON.stringify({status:s.value})});}
+        catch(err){toast(err.message||'Could not update status');}
+      }
+    }
+  });
+  $$('.del').forEach(d=>d.onclick=async()=>{
+    if(token){
+      try{await apiFetch('/analyses/'+d.dataset.id,{method:'DELETE'});}
+      catch(err){return toast(err.message||'Could not delete analysis');}
+    }
+    apps=apps.filter(a=>a.id!=d.dataset.id);store.set('am_apps',apps);
+    resumeLibrary=resumeLibrary.filter(a=>a.id!=d.dataset.id);store.set('am_res_lib',resumeLibrary);
     if(selAnalysisId==d.dataset.id)selAnalysisId=null;
     renderApps();
   });
@@ -1089,7 +1337,15 @@ function renderResume(){
   b.innerHTML='<table class="tbl"><thead><tr><th>Resume</th><th>Job Description / Role</th><th>Date</th><th>Match</th><th>Skills Breakdown</th><th></th></tr></thead><tbody>'+
     userLib.map(x=>`<tr><td><strong>${esc(x.resumeName)}</strong></td><td>${esc(x.title)}</td><td>${esc(x.date)}</td><td><span class="pill">${x.pct}%</span></td><td><small class="muted">${x.ok.length} matched · ${x.bad.length} missing · ${(x.extra||[]).length} additional</small></td><td><button class="btn ghost sm rl-del" data-id="${x.id}">Remove</button></td></tr>`).join('')+
     '</tbody></table>';
-  $$('.rl-del').forEach(btn=>btn.onclick=()=>{resumeLibrary=resumeLibrary.filter(x=>x.id!=btn.dataset.id);store.set('am_res_lib',resumeLibrary);renderResume()});
+  $$('.rl-del').forEach(btn=>btn.onclick=async()=>{
+    if(token){
+      try{await apiFetch('/analyses/'+btn.dataset.id,{method:'DELETE'});}
+      catch(err){return toast(err.message||'Could not delete analysis');}
+    }
+    apps=apps.filter(x=>x.id!=btn.dataset.id);store.set('am_apps',apps);
+    resumeLibrary=resumeLibrary.filter(x=>x.id!=btn.dataset.id);store.set('am_res_lib',resumeLibrary);
+    renderResume();
+  });
 }
 function renderSavedRoles(){
   const b=$('#rolesBody');
@@ -1113,20 +1369,134 @@ function renderSavedRoles(){
       </div>
     </div>`).join('');
   }
-  $('#srAddBtn').onclick=()=>{
+  $('#srAddBtn').onclick=async()=>{
     const t=$('#srTitleIn').value.trim();if(!t)return toast('Enter a role title');
+    if(token){
+      try{
+        const created=await apiFetch('/saved-roles',{method:'POST',body:JSON.stringify({title:t,job_description_text:''})});
+        savedRoles.push({id:created.id,title:created.title,jd:created.job_description_text||'',date:new Date(created.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})});
+        store.set('am_roles',savedRoles);renderSavedRoles();return toast('Role added to sequence');
+      }catch(err){return toast(err.message||'Could not add role');}
+    }
     savedRoles.push({id:Date.now(),title:t,jd:'',date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})});
     store.set('am_roles',savedRoles);renderSavedRoles();toast('Role added to sequence');
   };
-  $$('.sr-up').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.idx;if(i>0){[savedRoles[i-1],savedRoles[i]]=[savedRoles[i],savedRoles[i-1]];store.set('am_roles',savedRoles);renderSavedRoles()}});
-  $$('.sr-dn').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.idx;if(i<savedRoles.length-1){[savedRoles[i],savedRoles[i+1]]=[savedRoles[i+1],savedRoles[i]];store.set('am_roles',savedRoles);renderSavedRoles()}});
+  async function syncRoleOrder(){
+    store.set('am_roles',savedRoles);renderSavedRoles();
+    if(token){
+      try{await apiFetch('/saved-roles/reorder',{method:'PUT',body:JSON.stringify({ordered_ids:savedRoles.map(r=>r.id)})});}
+      catch(err){toast(err.message||'Could not save order');}
+    }
+  }
+  $$('.sr-up').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.idx;if(i>0){[savedRoles[i-1],savedRoles[i]]=[savedRoles[i],savedRoles[i-1]];syncRoleOrder()}});
+  $$('.sr-dn').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.idx;if(i<savedRoles.length-1){[savedRoles[i],savedRoles[i+1]]=[savedRoles[i+1],savedRoles[i]];syncRoleOrder()}});
   $$('.sr-use').forEach(btn=>btn.onclick=()=>{const r=savedRoles.find(x=>x.id==btn.dataset.id);if(!r)return;$('#jobTitle').value=r.title;$('#jdTxt').value=r.jd||'';go('workspace');toast('Loaded role into Workspace')});
-  $$('.sr-del').forEach(btn=>btn.onclick=()=>{savedRoles=savedRoles.filter(x=>x.id!=btn.dataset.id);store.set('am_roles',savedRoles);renderSavedRoles()});
+  $$('.sr-del').forEach(btn=>btn.onclick=async()=>{
+    if(token){
+      try{await apiFetch('/saved-roles/'+btn.dataset.id,{method:'DELETE'});}
+      catch(err){return toast(err.message||'Could not remove role');}
+    }
+    savedRoles=savedRoles.filter(x=>x.id!=btn.dataset.id);store.set('am_roles',savedRoles);renderSavedRoles();
+  });
 }
 function renderProfile(){
   $('#pApps').textContent=apps.length;
   $('#pAvg').textContent=apps.length?Math.round(apps.reduce((s,a)=>s+a.pct,0)/apps.length)+'%':'–';
   $('#pRes').textContent=resume?resume.name:'None yet';
+}
+
+/* recruiter mode */
+let currentBatch=null, batchHistory=[];
+$('#recFiles').onchange=()=>{
+  const fl=[...$('#recFiles').files];
+  $('#recFileList').textContent=fl.length?`${fl.length} file(s): `+fl.map(f=>f.name).join(', '):'No files selected.';
+};
+async function renderRecruiter(){
+  if(!token)return;
+  try{
+    batchHistory=await apiFetch('/rankings');
+    const sel=$('#recHistorySel');
+    sel.innerHTML='<option value="">Previous batch runs...</option>'+batchHistory.map(b=>`<option value="${b.id}">#${b.id} · ${esc(b.job_title)} (${b.total_candidates} candidates)</option>`).join('');
+  }catch(e){}
+  if(currentBatch)renderBatchResults(currentBatch);
+}
+$('#recHistorySel').onchange=async e=>{
+  const id=e.target.value;if(!id)return;
+  try{
+    currentBatch=await apiFetch('/rankings/'+id);
+    renderBatchResults(currentBatch);
+  }catch(err){toast(err.message||'Could not load batch');}
+};
+$('#recRun').onclick=async()=>{
+  const files=[...$('#recFiles').files], jd=$('#recJd').value.trim(), title=$('#recTitle').value.trim(), tie=$('#recTie').value;
+  if(!files.length)return $('#recErr').textContent='Select at least one PDF or DOCX resume.';
+  if(!jd)return $('#recErr').textContent='Paste a job description.';
+  if(!token)return $('#recErr').textContent='Sign in first to run batch ranking.';
+  $('#recErr').textContent='';
+  const btn=$('#recRun');btn.disabled=true;btn.textContent='Ranking candidates...';
+  try{
+    const fd=new FormData();
+    files.forEach(f=>fd.append('files',f));
+    fd.append('job_description',jd);
+    if(title)fd.append('job_title',title);
+    fd.append('tiebreaker',tie);
+    const resp=await fetch(API_BASE+'/batch-analyze',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok)throw new Error(data.detail||'Batch analysis failed');
+    currentBatch=data;
+    renderBatchResults(data);
+    renderRecruiter();
+    toast('Candidates ranked & saved');
+  }catch(err){
+    $('#recErr').textContent=err.message||'Batch analysis failed.';
+  }finally{
+    btn.disabled=false;btn.textContent='Analyze & Rank Candidates';
+  }
+};
+async function downloadBatchExport(batchId,fmt){
+  try{
+    const resp=await fetch(`${API_BASE}/rankings/${batchId}/export?format=${fmt}`,{headers:{Authorization:'Bearer '+token}});
+    if(!resp.ok)throw new Error('Export failed');
+    const blob=await resp.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=`shortlist_batch_${batchId}.${fmt}`;a.click();
+    URL.revokeObjectURL(url);
+  }catch(err){toast(err.message||'Export failed');}
+}
+function renderBatchResults(b){
+  const el=$('#recResults');el.classList.remove('hidden');
+  const sum=b.summary||{};
+  el.innerHTML=`
+  <div class="kpis">
+    <div class="kpi"><small>Candidates</small><strong>${b.total_candidates}</strong></div>
+    <div class="kpi"><small>Avg Score</small><strong>${Math.round(sum.avg_compatibility||0)}%</strong></div>
+    <div class="kpi"><small>Top Score</small><strong>${Math.round(sum.max_compatibility||0)}%</strong></div>
+    <div class="kpi"><small>Runtime</small><strong>${Math.round(b.processing_time_ms||0)} ms</strong></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <div><div class="eyebrow">Ranked Shortlist</div><h3>${esc(b.job_title)}</h3></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost sm" id="expCsvBtn">Export CSV</button>
+        <button class="btn ghost sm" id="expJsonBtn">Export JSON</button>
+      </div>
+    </div>
+    <div class="wrap-x">
+      <table class="tbl"><thead><tr><th>Rank</th><th>Candidate File</th><th>Score</th><th>Req. Coverage</th><th>Semantic</th><th>Matched / Missing</th><th>Status</th></tr></thead><tbody>
+        ${(b.rankings||[]).map(r=>`<tr>
+          <td><span class="pill">#${r.rank}</span></td>
+          <td><strong>${esc(r.filename)}</strong><br><small class="muted">${esc(r.external_candidate_id)}</small></td>
+          <td><strong>${Math.round(r.compatibility_score)}%</strong><div class="bar"><i style="width:${Math.round(r.compatibility_score)}%"></i></div></td>
+          <td>${Math.round(r.required_coverage)}%</td>
+          <td>${Math.round((r.semantic_similarity||0)*100)}%</td>
+          <td><small class="muted">${(r.matched_required_skills||[]).length} matched · ${(r.missing_required_skills||[]).length} missing</small></td>
+          <td><span class="pill">${esc(r.parse_status)}</span></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>
+  </div>`;
+  $('#expCsvBtn').onclick=()=>downloadBatchExport(b.id,'csv');
+  $('#expJsonBtn').onclick=()=>downloadBatchExport(b.id,'json');
 }
 boot();
 })();
