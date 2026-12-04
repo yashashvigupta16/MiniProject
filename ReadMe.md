@@ -914,7 +914,7 @@ It will recommend relevant learning resources based on missing skills.
 
 The project is divided into three major responsibility areas to allow parallel development without creating unnecessary overlap.
 
-### Team Member 1 — Somya
+### Team Member 1 — Somya Goyal
 
 **Primary Responsibility: NLP, Resume Intelligence & Dataset Development**
 
@@ -939,7 +939,7 @@ Responsibilities:
 - Skill extraction evaluation report
 - Updated skill vocabulary and normalization rules
 
-### Team Member 2 — Shivangi
+### Team Member 2 — Shivangi Goel
 
 **Primary Responsibility: Semantic Intelligence & Machine Learning**
 
@@ -967,11 +967,11 @@ Responsibilities:
 - Feature engineering module
 - Trained and evaluated ranking model
 
-### Team Member 3 — Yashasvi
+### Team Member 3 — Yashashvi Gupta
 
 **Primary Responsibility: Backend, Application Integration & System Development**
 
-Yashasvi will focus on turning the individual components into a working application.
+Yashashvi will focus on turning the individual components into a working application.
 
 Responsibilities:
 
@@ -1000,7 +1000,7 @@ Responsibilities:
 
 ### Team Responsibility Summary
 
-| Work Area | Somya | Shivangi | Yashasvi |
+| Work Area | Somya Goyal | Shivangi Goel | Yashashvi Gupta |
 |---|---|---|---|
 | Resume NLP | Lead | Support | Integration |
 | Skill extraction | Lead | Support | Integration |
@@ -1087,7 +1087,7 @@ These structures provide a common contract between modules. If a member changes 
 ### Step 1 — Clone the repository
 
 ```powershell
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/yashashvigupta16/MiniProject
 cd resume-intelligence-platform
 ```
 
@@ -1236,4 +1236,4 @@ The result will be a modular, explainable, and data-driven recruitment intellige
 **Project:** AlgoMind - AI-Powered Resume Intelligence & Semantic Ranking Platform  
 **Development Status:** In Progress  
 **Core Approach:** NLP + Machine Learning + Semantic Search + Explainable Ranking  
-**Team:** Somya | Shivangi | Yashasvi
+**Team:** Somya Goyal | Yashashvi Gupta | Shivangi Goel
