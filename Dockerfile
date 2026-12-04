@@ -19,4 +19,4 @@ USER user
 
 EXPOSE 7860
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn backend.main:app --host :: --port ${PORT:-7860} --workers 1"]
