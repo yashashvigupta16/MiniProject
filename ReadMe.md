@@ -80,7 +80,6 @@ Recruiter Mode is designed for recruiters evaluating multiple candidates against
 The project follows a modular, decoupled 3-tier architecture connecting the web frontend to the Python intelligence engine via a FastAPI REST layer.
 
 ```text
-<<<<<<< HEAD
                   USER
                     |
           ----------------------
@@ -89,58 +88,53 @@ The project follows a modular, decoupled 3-tier architecture connecting the web 
           |                    |
           ----------------------
                     |
-              FRONTEND
-               Streamlit
+                FRONTEND
+      HTML5 / CSS3 / Vanilla JS SPA
+      (Client-side PDF.js & Mammoth)
                     |
-                FastAPI
+             REST API (JSON / JWT)
                     |
-          SHARED INTELLIGENCE
-                 ENGINE
+                 FastAPI
                     |
-       ---------------------------
-       |            |            |
-   Document      NLP / Skill   Semantic
-   Processing    Extraction    Matching
-       |            |            |
-       ---------------------------
-                    |
-             FEATURE ENGINEERING
-                    |
-          -----------------------
-          |                     |
-    Candidate Analysis     Candidate Ranking
-    Skill Gap Analysis     LambdaMART
-          |                     |
-          -----------------------
-                    |
-           LEARNING RESOURCES
-                    |
-               ChromaDB
-                    |
-              FINAL RESULTS
+          ----------------------
+          |                    |
+     PostgreSQL          SHARED INTELLIGENCE
+   (SQLAlchemy +               ENGINE
+     Alembic)                  |
+                     ----------------------
+                     |         |          |
+                 Document   Skill      Semantic
+                 Parsing    Matching   Similarity
+                     |         |          |
+                     ----------------------
+                               |
+                  Compatibility Scoring &
+                   Skill Gap / Batch Rank
+                               |
+                         FINAL RESULTS
 ```
 
 ### Major architectural components
 
-**Frontend — HTML/JS Prototype (Current) & Streamlit (Planned)**
+**Frontend — HTML5 / CSS3 / Vanilla JS SPA**
 
-A standalone HTML/CSS/JS Candidate Mode prototype (`frontend/AlgoMind – Resume and job match.html`) currently provides the interactive UI using browser `localStorage` and client-side file parsing. Production integration will connect the UI to the FastAPI backend.
+Served from `frontend/AlgoMind – Resume and job match.html`, providing Candidate Mode (Dashboard, Workspace, My Analyses, Roadmap, Resume Library, Saved Roles, Profile) and Recruiter Mode (Batch Upload, Ranked Shortlist, CSV/JSON Export) via FastAPI REST calls.
 
-**Backend — FastAPI**
+**Backend — FastAPI (`backend/main.py`)**
 
-Will handle API requests, validation, PostgreSQL persistence, communication between the frontend and intelligence engine, and response generation (`backend/main.py` is currently an empty placeholder; see `backend/README_FASTAPI.md` for the API plan).
+Handles JWT authentication (`PyJWT` + `bcrypt`), request validation (`Pydantic`), PostgreSQL persistence (`SQLAlchemy`), and shared ML Engine inference loaded once at startup via `lifespan`.
 
 **Core Processing Engine**
 
-Responsible for document parsing, text cleaning, section extraction, and job description processing.
+Responsible for document parsing (`PyMuPDF`, `python-docx`), text cleaning, section extraction, and job description processing.
 
 **ML Engine**
 
-Responsible for skill extraction, normalization, semantic representation, skill matching, feature generation, and candidate ranking.
+Responsible for skill extraction (652 canonical skills), normalization, semantic similarity (`all-MiniLM-L6-v2`), skill matching, compatibility scoring, skill gap analysis, and recruiter batch ranking.
 
 **Data Layer**
 
-PostgreSQL for persistent relational application data (users, resumes, job descriptions, analyses, saved roles, and rankings), alongside local datasets, annotations, and reference files.
+PostgreSQL (`algomind` database, managed with Alembic migrations) storing `users`, `resumes`, `job_descriptions`, `analyses`, `saved_roles`, `roadmap_progress`, `batch_runs`, and `candidate_rankings`, alongside local reference datasets and schemas.
 
 ---
 
@@ -151,19 +145,15 @@ PostgreSQL for persistent relational application data (users, resumes, job descr
 | Python | Main programming language |
 | PyMuPDF | PDF text extraction |
 | python-docx | DOCX document processing |
-| FastAPI | Backend API (planned) |
-| HTML / CSS / JS | Current standalone Candidate Mode UI prototype |
-| Streamlit | Planned frontend interface |
-| Pandas | Dataset processing |
-| NumPy | Numerical operations |
-| Sentence Transformers | Semantic text embeddings |
+| FastAPI & Uvicorn | Backend REST API & ASGI server |
+| HTML5 / CSS3 / Vanilla JS | Candidate & Recruiter Mode frontend SPA |
+| Pandas & NumPy | Dataset processing & numerical operations |
+| Sentence Transformers | Semantic text embeddings (`all-MiniLM-L6-v2`) |
 | Scikit-learn | ML utilities and evaluation |
-| spaCy | Custom NLP and skill extraction (planned) |
-| LightGBM | Learning-to-rank model (planned) |
-| ChromaDB | Learning resource retrieval (planned) |
-| PostgreSQL | Primary relational database (in progress) |
+| PostgreSQL | Primary relational database |
+| SQLAlchemy & Alembic | ORM models and versioned schema migrations |
+| PyJWT & bcrypt | JWT authentication and password hashing |
 | Pytest | Automated testing |
-| Docker | Future containerization |
 
 ### Current ML Model
 
@@ -190,8 +180,29 @@ MiniProject/
 │   └── AlgoMind – Resume and job match.html
 │
 ├── backend/
-│   ├── main.py                  # Placeholder (0 bytes) — FastAPI app to be implemented
-│   └── README_FASTAPI.md        # Planned API endpoints, schemas & structure
+│   ├── __init__.py
+│   ├── config.py                # Pydantic Settings (.env)
+│   ├── database.py              # SQLAlchemy engine, SessionLocal, Base, get_db
+│   ├── main.py                  # FastAPI entry point, lifespan, CORS, routers & UI
+│   ├── README_FASTAPI.md
+│   ├── api/
+│   │   ├── dependencies.py      # JWT Bearer auth dependency
+│   │   └── routes/
+│   │       ├── health.py
+│   │       ├── auth.py
+│   │       ├── analyze.py
+│   │       ├── batch.py
+│   │       ├── saved_roles.py
+│   │       ├── roadmap.py
+│   │       ├── skills.py
+│   │       └── onet.py
+│   ├── models/                  # 8 SQLAlchemy ORM tables
+│   ├── schemas/                 # Pydantic request/response schemas
+│   └── services/                # Auth, analysis & batch services
+│
+├── alembic/                     # Database migrations
+│   ├── env.py
+│   └── versions/
 │
 ├── core/
 │   ├── __init__.py
@@ -798,88 +809,24 @@ The project is being developed in stages.
 - Skill gap analysis (missing required/preferred skills)
 - End-to-end Resume-Job analysis pipeline
 
-### Stage 3 — Custom Skill Extraction
+### Stage 3 — Feature Engineering & Batch Ranking
 
-**Status: 🔄 Planned**
-
-We plan to develop a custom spaCy Named Entity Recognition model.
-
-The model will be trained on annotated resume text to identify technical skills and relevant entities.
-
-Evaluation will include:
-
-- Precision
-- Recall
-- F1-score
-
-### Stage 4 — Feature Engineering
-
-**Status: 🔄 Partially Complete (Core Features Done)**
+**Status: ✅ Core Complete**
 
 Core features implemented:
 - Semantic similarity ✅
 - Required skill coverage ✅
 - Preferred skill coverage ✅
 - Skill gap identification ✅
+- Weighted compatibility scoring & multi-resume batch ranking (`BatchResumeAnalyzer`) ✅
 
-Remaining (for Recruiter Mode ranking):
-- Relevant experience extraction
-- Projects relevance
-- Education matching
-- Certifications matching
+### Stage 4 — Full Application Integration (FastAPI + PostgreSQL + Frontend)
 
-These features will support explainable candidate evaluation and LambdaMART training.
-
-### Stage 5 — Learning-to-Rank
-
-**Status: 🔄 Planned**
-
-We plan to use LightGBM LambdaMART for Recruiter Mode.
-
-The model will learn to rank candidates for a particular job.
-
-We will compare:
-
-1. Keyword-based baseline
-2. Semantic similarity baseline
-3. LightGBM LambdaMART
-
-Evaluation metrics will include:
-
-- NDCG@5
-- NDCG@10
-- Mean Reciprocal Rank (MRR)
-- Precision@K
-
-A meaningful ranking model requires relevance-labeled resume-job pairs. Synthetic labels will be used only for development until suitable human-reviewed judgments are available.
-
-### Stage 6 — Learning Resource Recommendation
-
-**Status: 🔄 Planned**
-
-We will build a course retrieval system using embeddings and ChromaDB.
-
-It will recommend relevant learning resources based on missing skills.
-
-### Stage 7 — Full Application Integration
-
-**Status: ✅ Core Complete (Candidate + Recruiter Modes Wired to PostgreSQL)**
+**Status: ✅ Complete**
 
 - FastAPI backend (`backend/main.py`) with `lifespan` model loading, CORS, `/health`, `/version`, `/auth/*`, `/analyze`, `/analyze/file`, `/analyses`, `/saved-roles`, `/roadmap`, `/batch-analyze`, `/rankings/*`, `/skills/*`, `/onet/*` ✅
 - PostgreSQL database integration (`backend/database.py`, 8 SQLAlchemy models in `backend/models/`, Alembic migrations in `alembic/`) ✅
 - Candidate Mode & Recruiter Mode UI (`frontend/AlgoMind – Resume and job match.html`) wired to FastAPI + PostgreSQL with JWT auth & CSV/JSON shortlist export ✅
-- Streamlit interface (optional/planned)
-
-### Stage 8 — Production Readiness
-
-**Status: Planned**
-
-- Complete automated testing
-- Error handling
-- Privacy safeguards
-- Fairness evaluation
-- Docker integration
-- Deployment preparation
 
 ---
 
@@ -897,19 +844,15 @@ Responsibilities:
 
 1. Understand and improve resume section extraction.
 2. Expand the technical skill vocabulary.
-3. Develop the custom spaCy NER skill extraction model.
-4. Prepare and annotate skill training data.
-5. Evaluate skill extraction using precision, recall, and F1-score.
-6. Improve skill normalization and entity recognition.
-7. Help validate resume and job description datasets.
-8. Research and organize reliable skill reference data.
+3. Prepare and annotate skill training data.
+4. Improve skill normalization and entity matching.
+5. Help validate resume and job description datasets.
+6. Research and organize reliable skill reference data (O*NET).
 
 **Expected deliverables:**
 
 - Improved NLP pipeline
 - Annotated skill dataset
-- Custom skill extraction model
-- Skill extraction evaluation report
 - Updated skill vocabulary and normalization rules
 
 ### Team Member 2 — Shivangi Goel
@@ -927,18 +870,14 @@ Responsibilities:
 5. Compare keyword matching with semantic matching.
 6. Prepare resume-job relevance datasets with human-reviewed labels.
 7. Perform feature engineering for candidate ranking.
-8. Develop the LightGBM LambdaMART model.
-9. Evaluate ranking using NDCG, MRR, and Precision@K.
-10. Document model performance and limitations.
+8. Document model performance and limitations.
 
 **Expected deliverables:**
 
 - Semantic matching module
 - Embedding generation pipeline
-- Model comparison report
 - Relevance-labeled dataset
-- Feature engineering module
-- Trained and evaluated ranking model
+- Feature engineering & batch ranking module
 
 ### Team Member 3 — Yashashvi Gupta
 
@@ -954,22 +893,18 @@ Responsibilities:
 4. Integrate the NLP and ML modules.
 5. Develop Candidate Mode workflows.
 6. Develop Recruiter Mode workflows.
-7. Integrate PostgreSQL for persistent application data (users, resumes, job descriptions, analyses, saved roles, and rankings).
-8. Integrate ChromaDB for course retrieval.
-9. Develop the Streamlit interface in coordination with the team.
-10. Implement result presentation and shortlist export.
-11. Perform API integration testing.
-12. Prepare Docker configuration.
+7. Integrate PostgreSQL for persistent application data (users, resumes, job descriptions, analyses, saved roles, roadmap progress, and batch rankings).
+8. Develop the HTML5/CSS3/JS frontend interface in coordination with the team.
+9. Implement result presentation and CSV/JSON shortlist export.
+10. Perform API integration testing.
 
 **Expected deliverables:**
 
 - FastAPI backend
-- Integrated application workflows
-- Streamlit interface
-- Database integration
-- Course recommendation integration
-- Export functionality
-- Docker configuration
+- Integrated Candidate & Recruiter Mode workflows
+- Web UI wired to FastAPI
+- PostgreSQL database & Alembic migrations
+- Shortlist export functionality
 
 ### Team Responsibility Summary
 
@@ -980,12 +915,10 @@ Responsibilities:
 | Skill annotations | Lead | Support | — |
 | Semantic matching | Support | Lead | Integration |
 | Embeddings | — | Lead | Integration |
-| Feature engineering | Support | Lead | Integration |
-| LambdaMART | — | Lead | Integration |
+| Batch ranking | Support | Lead | Integration |
 | FastAPI | — | Support | Lead |
-| Streamlit | — | Support | Lead |
-| Database | — | — | Lead |
-| Course retrieval | Support | Support | Integration |
+| Web Frontend | — | Support | Lead |
+| PostgreSQL & Alembic | — | — | Lead |
 | Testing | Shared | Shared | Shared |
 | Documentation | Shared | Shared | Shared |
 
@@ -1085,16 +1018,25 @@ pip install -r requirements.txt
 ### Step 5 — Verify the installation
 
 ```powershell
-python -c "import pymupdf, docx, fastapi, streamlit, pytest, sentence_transformers; print('Environment ready')"
+python -c "import pymupdf, docx, fastapi, sqlalchemy, alembic, pytest, sentence_transformers; print('Environment ready')"
 ```
 
-### Step 6 — Run tests
+### Step 6 — Configure `.env` and Run Migrations
 
 ```powershell
-python -m pytest tests/ -v
+Copy-Item .env.example .env
+# Edit .env with your PostgreSQL DATABASE_URL, then:
+alembic upgrade head
 ```
 
-**Note:** The full-stack application is still under development. The FastAPI backend (`backend/main.py`) is not yet implemented, while the standalone HTML frontend (`frontend/AlgoMind – Resume and job match.html`) can be opened directly in a browser as a client-side prototype.
+### Step 7 — Run the Server & Tests
+
+```powershell
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+# Open http://localhost:8000/ (Web UI) or http://localhost:8000/docs (Swagger UI)
+
+python -m pytest tests/ -v
+```
 
 ---
 
@@ -1119,11 +1061,10 @@ We are not relying on one algorithm for every task.
 The platform combines:
 
 - Rule-based document processing
-- Dictionary-based skill extraction
-- NLP-based entity extraction (planned)
-- Pretrained semantic embeddings
+- Dictionary-based skill extraction (652 canonical skills + aliases)
+- Pretrained semantic embeddings (`all-MiniLM-L6-v2`)
 - Transparent skill coverage calculations
-- Supervised learning-to-rank (planned)
+- Weighted compatibility & batch ranking
 
 Each method serves a different purpose.
 
@@ -1147,15 +1088,11 @@ Resume data should be handled securely, with appropriate consent, access control
 
 The project is under active development. The following limitations are known:
 
-1. The skill extractor currently uses keyword and dictionary matching (dictionary-based, not NLP-based).
+1. The skill extractor currently uses keyword and dictionary matching (652 canonical skills + aliases, not a trained NER model).
 2. OCR for scanned resumes has not been implemented.
 3. Semantic similarity is not equivalent to candidate qualification (cosine similarity ≠ hiring decision).
-4. The custom spaCy NER model has not yet been trained (Stage 3).
-5. LambdaMART has not yet been trained (Stage 5).
-6. Relevance samples currently contain synthetic labels (need human-reviewed judgments).
-7. Course recommendation is not yet integrated (Stage 6).
-8. Custom spaCy NER (Stage 3), LightGBM LambdaMART (Stage 5), ChromaDB course retrieval (Stage 6), and OCR for scanned PDFs are still planned.
-9. Production deployment and Docker integration are pending (Stage 8).
+4. Relevance samples currently contain synthetic labels (need human-reviewed judgments).
+5. Roadmap learning links use curated skill URLs rather than a vector-search course database.
 
 These limitations will be addressed in subsequent development stages.
 
@@ -1168,14 +1105,10 @@ Potential future improvements include:
 - OCR support for scanned resumes
 - Fine-tuning semantic models if sufficient labeled data becomes available
 - Better experience and project relevance extraction
-- Explainable candidate ranking
 - Personalized learning paths
 - Resume improvement suggestions
 - Multi-job candidate search
 - Recruiter analytics dashboard
-- Candidate comparison reports
-- Secure user accounts and persistent history
-- Docker-based deployment
 - Continuous model evaluation and monitoring
 
 ---
@@ -1206,49 +1139,6 @@ The result will be a modular, explainable, and data-driven recruitment intellige
 ---
 
 **Project:** AlgoMind - AI-Powered Resume Intelligence & Semantic Ranking Platform  
-**Development Status:** In Progress  
+**Development Status:** Active (FastAPI + PostgreSQL + Candidate & Recruiter UI Integrated)  
 **Core Approach:** NLP + Machine Learning + Semantic Search + Explainable Ranking  
 **Team:** Somya Goyal | Yashashvi Gupta | Shivangi Goel
-=======
-                        USER
-                         |
-          -------------------------------
-          |                             |
-     Candidate Mode               Recruiter Mode
-          |                             |
-          -------------------------------
-                         |
-                     FRONTEND
-          HTML5 / CSS3 / Vanilla JS SPA
-          (Client-side PDF.js & Mammoth)
-                         |
-                    REST API (JSON)
-                         |
-                     BACKEND
-                     FastAPI
-                         |
-             SHARED INTELLIGENCE ENGINE
-                         |
-        -----------------------------------
-        |                |                |
-    Document        NLP / Skill       Semantic
-    Processing      Extraction        Matching
-        |                |                |
-        -----------------------------------
-                         |
-                FEATURE ENGINEERING
-                         |
-          -------------------------------
-          |                             |
-    Candidate Analysis           Candidate Ranking
-    & Gap Roadmap                (LambdaMART)
-          |                             |
-          -------------------------------
-                         |
-                LEARNING RESOURCES
-                         |
-                     ChromaDB
-                         |
-             PERSISTENCE & EXPORTS
-          SQLite / LocalStorage / PDF & JSON
->>>>>>> e7809a8eb5c60678aab22c0cbd945716e7943129
