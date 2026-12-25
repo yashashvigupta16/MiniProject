@@ -1144,3 +1144,4 @@ The result will be a modular, explainable, and data-driven recruitment intellige
 **Development Status:** Active (FastAPI + PostgreSQL + Candidate & Recruiter UI Integrated)  
 **Core Approach:** NLP + Machine Learning + Semantic Search + Explainable Ranking  
 **Team:** Somya Goyal | Yashashvi Gupta | Shivangi Goel
+**Link:** algomind-api-production-441b9326.up.railway.app
