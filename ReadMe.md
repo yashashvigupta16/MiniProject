@@ -2,6 +2,9 @@
 
 # AlgoMind — AI-Powered Resume Intelligence & Semantic Ranking Platform
 
+**[Live Project – AlgoMind](https://algomind-api-production-441b9326.up.railway.app)**
+
+
 An intelligent resume analysis and candidate ranking platform that uses Natural Language Processing (NLP), Machine Learning (ML), semantic similarity, and data-driven evaluation to improve the resume screening process.
 
 **Project Status:** Active Development  
@@ -1144,4 +1147,3 @@ The result will be a modular, explainable, and data-driven recruitment intellige
 **Development Status:** Active (FastAPI + PostgreSQL + Candidate & Recruiter UI Integrated)  
 **Core Approach:** NLP + Machine Learning + Semantic Search + Explainable Ranking  
 **Team:** Somya Goyal | Yashashvi Gupta | Shivangi Goel
-**Link:** algomind-api-production-441b9326.up.railway.app
