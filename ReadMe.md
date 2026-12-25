@@ -1,3 +1,5 @@
+<img width="1920" height="869" alt="Screenshot 2026-12-05 091744" src="https://github.com/user-attachments/assets/d43dd161-5a9e-4688-a19f-709f595d28c2" />
+
 # AlgoMind — AI-Powered Resume Intelligence & Semantic Ranking Platform
 
 An intelligent resume analysis and candidate ranking platform that uses Natural Language Processing (NLP), Machine Learning (ML), semantic similarity, and data-driven evaluation to improve the resume screening process.
